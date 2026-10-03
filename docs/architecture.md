@@ -186,6 +186,7 @@ supabase/
 |---|---|---|
 | アプリ | `npm run dev`（http://localhost:3000） | Vercel（main ブランチから自動デプロイ） |
 | Supabase | `npx supabase start`（Docker） | Supabase Free プロジェクト（Tokyo） |
+| 関数の地域 | - | Tokyo（`hnd1`）。DB と同じ地域にしないと、問い合わせのたびに太平洋を往復する（`vercel.json`） |
 | スキーマ反映 | `npx supabase db reset` | `npx supabase db push` |
 | メンバー | `supabase/seed.sql` | `members` に SQL で登録 |
 | 環境変数 | `.env.local`（Git 管理外） | Vercel の Environment Variables（Production のみ） |
