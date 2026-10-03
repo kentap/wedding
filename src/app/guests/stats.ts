@@ -11,6 +11,8 @@ export function summarize(guests: Guest[]) {
   const attending = guests.filter((g) => g.attendance === "yes");
   return {
     total: active.length,
+    // 見積の人数連動試算に使う予定人数
+    expected: active.filter((g) => g.attendance !== "no").length,
     contact: count(guests, (g) => g.contact_status, CONTACT_STATUS),
     attendance: count(active, (g) => g.attendance, ATTENDANCE),
     side: count(active, (g) => g.side, SIDE),
