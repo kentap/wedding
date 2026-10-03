@@ -13,7 +13,7 @@ export default async function Home() {
     supabase.from("estimate_items").select(ITEM_TOTAL_COLUMNS),
   ]);
   const s = summarize((guests.data ?? []) as Guest[]);
-  const t = trend((estimates.data ?? []) as Estimate[], (items.data ?? []) as EstimateItem[], []);
+  const t = trend((estimates.data ?? []) as Estimate[], (items.data ?? []) as unknown as EstimateItem[], []);
 
   return (
     <main className="flex flex-col gap-4 p-4">

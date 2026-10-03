@@ -5,8 +5,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import type { FormState } from "../guests/actions";
-import { formToObject } from "../guests/schema";
-import { categorySchema, parseEstimateForm, parseItemForm, parseItemRows } from "./schema";
+import { parseCategoryForm, parseEstimateForm, parseItemForm, parseItemRows } from "./schema";
 
 const uuid = z.uuid();
 
@@ -97,7 +96,7 @@ export async function addItems(estimateId: string, form: FormData): Promise<Form
 }
 
 export async function saveCategory(id: string | null, _: FormState, form: FormData): Promise<FormState> {
-  const parsed = categorySchema.safeParse(formToObject(categorySchema.shape, form));
+  const parsed = parseCategoryForm(form);
   if (!parsed.success) return { error: parsed.error.issues[0].message };
   const supabase = await createClient();
   const { error } = id

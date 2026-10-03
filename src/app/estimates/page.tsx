@@ -3,7 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { DeleteButton } from "../guests/guest-form";
 import { deleteEstimate, duplicateEstimate, saveEstimate } from "./actions";
 import { CategoriesEditor } from "./categories-editor";
-import { ITEM_TOTAL_COLUMNS, type Category, type Estimate, type EstimateItem } from "./schema";
+import { CATEGORY_COLUMNS, ITEM_TOTAL_COLUMNS, type Category, type Estimate, type EstimateItem } from "./schema";
 import { signedYen, trend, yen } from "./stats";
 
 export default async function EstimatesPage() {
@@ -11,9 +11,10 @@ export default async function EstimatesPage() {
   const [estimates, items, categories] = await Promise.all([
     supabase.from("estimates").select("*"),
     supabase.from("estimate_items").select(ITEM_TOTAL_COLUMNS),
-    supabase.from("estimate_categories").select("id, name, sort_order").order("sort_order").order("name"),
+    supabase.from("estimate_categories").select(CATEGORY_COLUMNS).order("sort_order").order("name"),
   ]);
-  const allItems = (items.data ?? []) as EstimateItem[];
+  // category は多対一の埋め込みなので実際はオブジェクト（型を生成していないため推論は配列になる）
+  const allItems = (items.data ?? []) as unknown as EstimateItem[];
   const t = trend((estimates.data ?? []) as Estimate[], allItems, (categories.data ?? []) as Category[]);
   const usage = Object.fromEntries(Object.entries(Object.groupBy(allItems, (i) => i.category_id)).map(([k, v]) => [k, v!.length]));
   const max = Math.max(1, ...t.versions.map((x) => x.total));

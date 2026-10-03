@@ -2,7 +2,7 @@ import { z } from "zod";
 import { formToObject, optional } from "../guests/schema";
 
 // 見積のアイテム（カテゴリ）。画面から追加・編集・削除する。表示は sort_order 順
-export type Category = { id: string; name: string; sort_order: number };
+export type Category = { id: string; name: string; sort_order: number; is_discount: boolean };
 
 // 明細の列: アイテム・詳細・単価・数量・金額・備考・人数連動・操作（ページとクライアント部品で共有）
 export const ROW = "grid grid-cols-2 items-center gap-2 sm:grid-cols-[8.5rem_1fr_7rem_4.5rem_7rem_1fr_4.5rem_auto]";
@@ -27,10 +27,15 @@ export type EstimateItem = {
   amount: number | null;
   per_guest: boolean;
   notes: string | null;
+  // 割引のアイテムなら合計から引く（明細の取得時に estimate_categories から埋め込む）
+  category?: { is_discount: boolean } | null;
 };
 
 // 合計の計算に要る列。amount（手入力の金額）が抜けると単価×数量で数えてしまうので、合計を出す画面はこれで取得する
-export const ITEM_TOTAL_COLUMNS = "estimate_id, category_id, unit_price, quantity, amount";
+export const ITEM_TOTAL_COLUMNS = "estimate_id, category_id, unit_price, quantity, amount, category:estimate_categories(is_discount)";
+// 明細の画面用（全列＋割引かどうか）
+export const ITEM_COLUMNS = "*, category:estimate_categories(is_discount)";
+export const CATEGORY_COLUMNS = "id, name, sort_order, is_discount";
 
 export const estimateSchema = z.object({
   title: z.string().trim().min(1, "版の名前は必須です").max(100),
@@ -49,6 +54,7 @@ const YEN = 100_000_000;
 export const categorySchema = z.object({
   name: z.string().trim().min(1, "アイテム名は必須です").max(50),
   sort_order: int("並び順", 0, 10_000),
+  is_discount: z.boolean(),
 });
 
 export const itemSchema = z.object({
@@ -89,3 +95,6 @@ export function parseItemRows(form: FormData) {
   });
   return { items, errors };
 }
+
+export const parseCategoryForm = (form: FormData) =>
+  categorySchema.safeParse({ ...formToObject(categorySchema.shape, form), is_discount: form.get("is_discount") === "on" });
