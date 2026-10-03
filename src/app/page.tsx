@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
-import type { Estimate, EstimateItem } from "./estimates/schema";
+import { ITEM_TOTAL_COLUMNS, type Estimate, type EstimateItem } from "./estimates/schema";
 import { trend, yen } from "./estimates/stats";
 import type { Guest } from "./guests/constants";
 import { summarize } from "./guests/stats";
@@ -10,7 +10,7 @@ export default async function Home() {
   const [guests, estimates, items] = await Promise.all([
     supabase.from("guests").select("*"),
     supabase.from("estimates").select("*"),
-    supabase.from("estimate_items").select("estimate_id, unit_price, quantity"),
+    supabase.from("estimate_items").select(ITEM_TOTAL_COLUMNS),
   ]);
   const s = summarize((guests.data ?? []) as Guest[]);
   const t = trend((estimates.data ?? []) as Estimate[], (items.data ?? []) as EstimateItem[], []);

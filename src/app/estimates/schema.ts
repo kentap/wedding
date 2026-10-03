@@ -29,6 +29,9 @@ export type EstimateItem = {
   notes: string | null;
 };
 
+// 合計の計算に要る列。amount（手入力の金額）が抜けると単価×数量で数えてしまうので、合計を出す画面はこれで取得する
+export const ITEM_TOTAL_COLUMNS = "estimate_id, category_id, unit_price, quantity, amount";
+
 export const estimateSchema = z.object({
   title: z.string().trim().min(1, "版の名前は必須です").max(100),
   issued_on: z.iso.date(),

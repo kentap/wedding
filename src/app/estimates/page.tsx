@@ -3,14 +3,14 @@ import { createClient } from "@/lib/supabase/server";
 import { DeleteButton } from "../guests/guest-form";
 import { deleteEstimate, duplicateEstimate, saveEstimate } from "./actions";
 import { CategoriesEditor } from "./categories-editor";
-import type { Category, Estimate, EstimateItem } from "./schema";
+import { ITEM_TOTAL_COLUMNS, type Category, type Estimate, type EstimateItem } from "./schema";
 import { signedYen, trend, yen } from "./stats";
 
 export default async function EstimatesPage() {
   const supabase = await createClient();
   const [estimates, items, categories] = await Promise.all([
     supabase.from("estimates").select("*"),
-    supabase.from("estimate_items").select("estimate_id, category_id, unit_price, quantity, amount"),
+    supabase.from("estimate_items").select(ITEM_TOTAL_COLUMNS),
     supabase.from("estimate_categories").select("id, name, sort_order").order("sort_order").order("name"),
   ]);
   const allItems = (items.data ?? []) as EstimateItem[];
