@@ -1,19 +1,8 @@
 import { z } from "zod";
-import { formToObject, keys, optional } from "../guests/schema";
+import { formToObject, optional } from "../guests/schema";
 
-// DB の check 制約と対応させる（supabase/migrations/*_estimate_item_category.sql）。表示もこの順
-export const CATEGORY = {
-  venue: "会場・挙式",
-  food: "料理",
-  drink: "飲物",
-  attire: "衣装・美容",
-  photo: "写真・映像",
-  flower: "装花",
-  gift: "引出物・ギフト",
-  production: "演出・アイテム",
-  fee: "サービス料・税",
-  other: "その他",
-} as const;
+// 見積のアイテム（カテゴリ）。画面から追加・編集・削除する。表示は sort_order 順
+export type Category = { id: string; name: string; sort_order: number };
 
 // 明細の列: アイテム・詳細・単価・数量・金額・備考・人数連動・操作（ページとクライアント部品で共有）
 export const ROW = "grid grid-cols-2 items-center gap-2 sm:grid-cols-[8.5rem_1fr_7rem_4.5rem_7rem_1fr_4.5rem_auto]";
@@ -31,7 +20,7 @@ export type Estimate = {
 export type EstimateItem = {
   id: string;
   estimate_id: string;
-  category: keyof typeof CATEGORY;
+  category_id: string;
   name: string;
   unit_price: number;
   quantity: number;
@@ -54,8 +43,13 @@ const int = (label: string, min: number, max: number) => {
 // 金額は int4 の範囲内に収め、桁の打ち間違いも弾く
 const YEN = 100_000_000;
 
+export const categorySchema = z.object({
+  name: z.string().trim().min(1, "アイテム名は必須です").max(50),
+  sort_order: int("並び順", 0, 10_000),
+});
+
 export const itemSchema = z.object({
-  category: z.enum(keys(CATEGORY)),
+  category_id: z.uuid({ error: "「アイテム」を選んでください" }),
   name: z.string().trim().min(1, "詳細は必須です").max(200),
   unit_price: int("単価", -YEN, YEN),
   quantity: int("数量", 0, 10_000),
