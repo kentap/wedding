@@ -5,7 +5,8 @@ import type { Guest } from "../../guests/constants";
 import { DeleteButton } from "../../guests/guest-form";
 import { summarize } from "../../guests/stats";
 import { deleteEstimate, deleteItem, duplicateEstimate, saveEstimate, saveItem } from "../actions";
-import { CATEGORY, type Estimate, type EstimateItem } from "../schema";
+import { NewItemsForm } from "../new-items-form";
+import { CATEGORY, ROW, type Estimate, type EstimateItem } from "../schema";
 import { amount, diff, latestOf, listPrice, previousOf, signedYen, simulate, sum, yen } from "../stats";
 
 export default async function EstimatePage({ params }: PageProps<"/estimates/[id]">) {
@@ -73,8 +74,8 @@ export default async function EstimatePage({ params }: PageProps<"/estimates/[id
             </div>
           );
         })}
-        <h3 className="font-bold text-muted">＋ 明細を追加</h3>
-        <ItemRow estimateId={est.id} item={null} expected={expected} />
+        <h3 className="font-bold text-muted">＋ 明細を追加 <span className="text-xs font-normal">詳細と単価が空の行は無視します</span></h3>
+        <NewItemsForm estimateId={est.id} />
       </section>
 
       {prev && (
@@ -123,9 +124,6 @@ export default async function EstimatePage({ params }: PageProps<"/estimates/[id
   );
 }
 
-// 見積書と同じ列: アイテム・詳細・単価・数量・金額・備考
-const ROW = "grid grid-cols-2 items-center gap-2 sm:grid-cols-[8.5rem_1fr_7rem_4.5rem_7rem_1fr_4.5rem_auto]";
-
 function ItemHeader() {
   return (
     <div className={`${ROW} hidden px-2 text-xs font-bold text-muted sm:grid`}>
@@ -134,35 +132,35 @@ function ItemHeader() {
   );
 }
 
-function ItemRow({ estimateId, item: i, expected }: { estimateId: string; item: EstimateItem | null; expected: number }) {
+function ItemRow({ estimateId, item: i, expected }: { estimateId: string; item: EstimateItem; expected: number }) {
   return (
-    <div className={`flex items-center gap-2 rounded-xl border-2 border-line bg-paper p-2 ${i ? "" : "border-dashed"}`}>
-      <form action={saveItem.bind(null, estimateId, i?.id ?? null)} className={`${ROW} flex-1`}>
-        <select name="category" aria-label="アイテム" defaultValue={i?.category ?? "other"} className="input">
+    <div className="flex items-center gap-2 rounded-xl border-2 border-line bg-paper p-2">
+      <form action={saveItem.bind(null, estimateId, i.id)} className={`${ROW} flex-1`}>
+        <select name="category" aria-label="アイテム" defaultValue={i.category} className="input">
           {Object.entries(CATEGORY).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
         </select>
-        <input name="name" aria-label="詳細" placeholder="詳細" defaultValue={i?.name} required className="input" />
-        <input name="unit_price" aria-label="単価（円）" placeholder="単価" type="number" defaultValue={i?.unit_price} required className="input" />
-        <input name="quantity" aria-label="数量" type="number" min={0} defaultValue={i?.quantity ?? 1} required className="input" />
+        <input name="name" aria-label="詳細" placeholder="詳細" defaultValue={i.name} required className="input" />
+        <input name="unit_price" aria-label="単価（円）" placeholder="単価" type="number" defaultValue={i.unit_price} required className="input" />
+        <input name="quantity" aria-label="数量" type="number" min={0} defaultValue={i.quantity} required className="input" />
         <span>
-          <input name="amount" aria-label="金額（空欄なら単価×数量）" type="number" defaultValue={i?.amount ?? ""}
-            placeholder={i ? `${amount(i).toLocaleString("ja-JP")}（自動）` : "自動"} className="input text-right" />
-          {i && i.amount !== null && i.amount !== listPrice(i) && (
+          <input name="amount" aria-label="金額（空欄なら単価×数量）" type="number" defaultValue={i.amount ?? ""}
+            placeholder={amount(i).toLocaleString("ja-JP")} className="input text-right" />
+          {i.amount !== null && i.amount !== listPrice(i) && (
             <span className="block text-right text-xs text-muted">通常 {yen(listPrice(i))}</span>
           )}
-          {i?.per_guest && i.amount === null && (
+          {i.per_guest && i.amount === null && (
             <span className="block text-right text-xs text-muted">{expected}人: {yen(i.unit_price * expected)}</span>
           )}
         </span>
-        <textarea name="notes" aria-label="備考" placeholder="備考" rows={1} maxLength={500} defaultValue={i?.notes ?? ""}
+        <textarea name="notes" aria-label="備考" placeholder="備考" rows={1} maxLength={500} defaultValue={i.notes ?? ""}
           className="input field-sizing-content resize-y" />
         <label className="flex items-center gap-1 text-sm font-bold text-muted">
-          <input type="checkbox" name="per_guest" defaultChecked={i?.per_guest} className="h-5 w-5" />
+          <input type="checkbox" name="per_guest" defaultChecked={i.per_guest} className="h-5 w-5" />
           <span className="sm:hidden">人数連動</span>
         </label>
-        <button className="btn bg-balloon-blue">{i ? "保存" : "追加"}</button>
+        <button className="btn bg-balloon-blue">保存</button>
       </form>
-      {i && <DeleteButton action={deleteItem.bind(null, i.id)} />}
+      <DeleteButton action={deleteItem.bind(null, i.id)} />
     </div>
   );
 }

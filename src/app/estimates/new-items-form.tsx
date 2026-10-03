@@ -1,0 +1,64 @@
+"use client";
+
+import { useState, useTransition } from "react";
+import type { FormState } from "../guests/actions";
+import { addItems } from "./actions";
+import { CATEGORY, ROW } from "./schema";
+
+const INITIAL = [0, 1, 2];
+
+// 明細を何行かまとめて入力して一度に追加する。詳細と単価が空の行は無視
+export function NewItemsForm({ estimateId }: { estimateId: string }) {
+  const [rows, setRows] = useState(INITIAL);
+  const [state, setState] = useState<FormState>({});
+  const [pending, start] = useTransition();
+
+  // useActionState だと失敗時もフォームが空に戻るので、自前で呼んで成功時だけ空にする
+  const submit = (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const form = e.currentTarget;
+    start(async () => {
+      const result = await addItems(estimateId, new FormData(form));
+      setState(result);
+      if (!result.error) {
+        form.reset();
+        setRows(INITIAL);
+      }
+    });
+  };
+
+  return (
+    <form onSubmit={submit} className="flex flex-col gap-2">
+      {rows.map((id, n) => (
+        <div key={id} className="flex items-center gap-2 rounded-xl border-2 border-dashed border-line bg-paper p-2">
+          <div className={`${ROW} flex-1`}>
+            <select name="category" aria-label="アイテム" defaultValue="other" className="input">
+              {Object.entries(CATEGORY).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+            </select>
+            <input name="name" aria-label="詳細" placeholder="詳細" className="input" />
+            <input name="unit_price" aria-label="単価（円）" placeholder="単価" type="number" className="input" />
+            <input name="quantity" aria-label="数量" type="number" min={0} defaultValue={1} className="input" />
+            <input name="amount" aria-label="金額（空欄なら単価×数量）" placeholder="自動" type="number" className="input text-right" />
+            <textarea name="notes" aria-label="備考" placeholder="備考" rows={1} maxLength={500} className="input field-sizing-content resize-y" />
+            <label className="flex items-center gap-1 text-sm font-bold text-muted">
+              <input type="checkbox" name="per_guest" value={n} className="h-5 w-5" />
+              <span className="sm:hidden">人数連動</span>
+            </label>
+            {rows.length > 1 ? (
+              <button type="button" onClick={() => setRows(rows.filter((r) => r !== id))}
+                className="text-sm text-muted underline">行を消す</button>
+            ) : <span />}
+          </div>
+        </div>
+      ))}
+      {state.error && <p className="whitespace-pre-line text-balloon-red">{state.error}</p>}
+      {state.message && <p className="font-bold">{state.message}</p>}
+      <div className="flex flex-wrap gap-2">
+        <button type="button" onClick={() => setRows([...rows, Math.max(...rows) + 1])} className="btn bg-balloon-blue">
+          ＋ 行を増やす
+        </button>
+        <button disabled={pending} className="btn bg-balloon-red">{pending ? "追加中…" : "まとめて追加"}</button>
+      </div>
+    </form>
+  );
+}
