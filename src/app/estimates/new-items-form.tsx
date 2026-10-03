@@ -3,12 +3,12 @@
 import { useState, useTransition } from "react";
 import type { FormState } from "../guests/actions";
 import { addItems } from "./actions";
-import { CATEGORY, ROW } from "./schema";
+import { ROW, type Category } from "./schema";
 
 const INITIAL = [0];
 
 // 明細を1行ずつ、または行を増やしてまとめて追加する。詳細と単価が空の行は無視
-export function NewItemsForm({ estimateId }: { estimateId: string }) {
+export function NewItemsForm({ estimateId, categories }: { estimateId: string; categories: Category[] }) {
   const [rows, setRows] = useState(INITIAL);
   const [state, setState] = useState<FormState>({});
   const [pending, start] = useTransition();
@@ -32,9 +32,7 @@ export function NewItemsForm({ estimateId }: { estimateId: string }) {
       {rows.map((id, n) => (
         <div key={id} className="flex items-center gap-2 rounded-xl border-2 border-dashed border-line bg-paper p-2">
           <div className={`${ROW} flex-1`}>
-            <select name="category" aria-label="アイテム" defaultValue="other" className="input">
-              {Object.entries(CATEGORY).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
-            </select>
+            <CategorySelect categories={categories} />
             <input name="name" aria-label="詳細" placeholder="詳細" className="input" />
             <input name="unit_price" aria-label="単価（円）" placeholder="単価" type="number" className="input" />
             <input name="quantity" aria-label="数量" type="number" min={0} defaultValue={1} className="input" />
@@ -60,5 +58,13 @@ export function NewItemsForm({ estimateId }: { estimateId: string }) {
         <button disabled={pending} className="btn bg-balloon-red">{pending ? "追加中…" : rows.length > 1 ? `${rows.length}行まとめて追加` : "追加"}</button>
       </div>
     </form>
+  );
+}
+
+export function CategorySelect({ categories, defaultValue }: { categories: Category[]; defaultValue?: string }) {
+  return (
+    <select name="category_id" aria-label="アイテム" defaultValue={defaultValue} className="input">
+      {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+    </select>
   );
 }

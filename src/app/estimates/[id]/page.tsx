@@ -5,8 +5,8 @@ import type { Guest } from "../../guests/constants";
 import { DeleteButton } from "../../guests/guest-form";
 import { summarize } from "../../guests/stats";
 import { deleteEstimate, deleteItem, duplicateEstimate, saveEstimate, saveItem } from "../actions";
-import { NewItemsForm } from "../new-items-form";
-import { CATEGORY, ROW, type Estimate, type EstimateItem } from "../schema";
+import { CategorySelect, NewItemsForm } from "../new-items-form";
+import { ROW, type Category, type Estimate, type EstimateItem } from "../schema";
 import { amount, diff, latestOf, listPrice, previousOf, signedYen, simulate, sum, yen } from "../stats";
 
 export default async function EstimatePage({ params }: PageProps<"/estimates/[id]">) {
@@ -16,10 +16,12 @@ export default async function EstimatePage({ params }: PageProps<"/estimates/[id
   if (!data) notFound();
   const est = data as Estimate;
 
-  const [versions, guests] = await Promise.all([
+  const [versions, guests, cats] = await Promise.all([
     supabase.from("estimates").select("*"),
     supabase.from("guests").select("contact_status, attendance"),
+    supabase.from("estimate_categories").select("id, name, sort_order").order("sort_order").order("name"),
   ]);
+  const categories = (cats.data ?? []) as Category[];
   const prev = previousOf(est, (versions.data ?? []) as Estimate[]);
   const latest = latestOf((versions.data ?? []) as Estimate[])!;
   const items = await supabase
@@ -65,17 +67,18 @@ export default async function EstimatePage({ params }: PageProps<"/estimates/[id
       <section className="flex flex-col gap-2">
         <h2 className="font-bold">明細</h2>
         <ItemHeader />
-        {(Object.keys(CATEGORY) as (keyof typeof CATEGORY)[]).map((c) => {
-          const rows = mine.filter((i) => i.category === c);
+        {categories.map((c) => {
+          const rows = mine.filter((i) => i.category_id === c.id);
           return rows.length > 0 && (
-            <div key={c} className="flex flex-col gap-2">
-              <h3 className="flex justify-between font-bold text-muted">{CATEGORY[c]}<span>{yen(sum(rows))}</span></h3>
-              {rows.map((i) => <ItemRow key={i.id} estimateId={est.id} item={i} expected={expected} />)}
+            <div key={c.id} className="flex flex-col gap-2">
+              <h3 className="flex justify-between font-bold text-muted">{c.name}<span>{yen(sum(rows))}</span></h3>
+              {rows.map((i) => <ItemRow key={i.id} estimateId={est.id} item={i} expected={expected} categories={categories} />)}
             </div>
           );
         })}
         <h3 className="font-bold text-muted">＋ 明細を追加 <span className="text-xs font-normal">「行を増やす」で複数行まとめて追加できます（詳細と単価が空の行は無視）</span></h3>
-        <NewItemsForm estimateId={est.id} />
+        <NewItemsForm estimateId={est.id} categories={categories} />
+        <Link href="/estimates#categories" className="self-start text-sm text-muted underline">アイテムの追加・編集は見積一覧から</Link>
       </section>
 
       {prev && (
@@ -132,13 +135,13 @@ function ItemHeader() {
   );
 }
 
-function ItemRow({ estimateId, item: i, expected }: { estimateId: string; item: EstimateItem; expected: number }) {
+function ItemRow({ estimateId, item: i, expected, categories }: {
+  estimateId: string; item: EstimateItem; expected: number; categories: Category[];
+}) {
   return (
     <div className="flex items-center gap-2 rounded-xl border-2 border-line bg-paper p-2">
       <form action={saveItem.bind(null, estimateId, i.id)} className={`${ROW} flex-1`}>
-        <select name="category" aria-label="アイテム" defaultValue={i.category} className="input">
-          {Object.entries(CATEGORY).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
-        </select>
+        <CategorySelect categories={categories} defaultValue={i.category_id} />
         <input name="name" aria-label="詳細" placeholder="詳細" defaultValue={i.name} required className="input" />
         <input name="unit_price" aria-label="単価（円）" placeholder="単価" type="number" defaultValue={i.unit_price} required className="input" />
         <input name="quantity" aria-label="数量" type="number" min={0} defaultValue={i.quantity} required className="input" />

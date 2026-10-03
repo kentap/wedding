@@ -5,7 +5,8 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import type { FormState } from "../guests/actions";
-import { parseEstimateForm, parseItemForm, parseItemRows } from "./schema";
+import { formToObject } from "../guests/schema";
+import { categorySchema, parseEstimateForm, parseItemForm, parseItemRows } from "./schema";
 
 const uuid = z.uuid();
 
@@ -37,7 +38,7 @@ export async function duplicateEstimate(id: string) {
   const supabase = await createClient();
   const [src, items, count] = await Promise.all([
     supabase.from("estimates").select("notes").eq("id", uuid.parse(id)).single(),
-    supabase.from("estimate_items").select("category, name, unit_price, quantity, amount, per_guest, notes").eq("estimate_id", id),
+    supabase.from("estimate_items").select("category_id, name, unit_price, quantity, amount, per_guest, notes").eq("estimate_id", id),
     supabase.from("estimates").select("id", { count: "exact", head: true }),
   ]);
   if (src.error) throw src.error;
@@ -93,4 +94,25 @@ export async function addItems(estimateId: string, form: FormData): Promise<Form
   if (error) return { error: error.message };
   revalidatePath("/estimates", "layout");
   return { message: `${items.length}件の明細を追加しました。` };
+}
+
+export async function saveCategory(id: string | null, _: FormState, form: FormData): Promise<FormState> {
+  const parsed = categorySchema.safeParse(formToObject(categorySchema.shape, form));
+  if (!parsed.success) return { error: parsed.error.issues[0].message };
+  const supabase = await createClient();
+  const { error } = id
+    ? await supabase.from("estimate_categories").update(parsed.data).eq("id", uuid.parse(id))
+    : await supabase.from("estimate_categories").insert(parsed.data);
+  if (error?.code === "23505") return { error: `「${parsed.data.name}」は既にあります` };
+  if (error) return { error: error.message };
+  revalidatePath("/estimates", "layout");
+  return {};
+}
+
+// 明細が使っているアイテムは DB の外部キー（on delete restrict）で削除できない
+export async function deleteCategory(id: string) {
+  const supabase = await createClient();
+  const { error } = await supabase.from("estimate_categories").delete().eq("id", uuid.parse(id));
+  if (error) throw new Error(error.code === "23503" ? "明細で使われているアイテムは削除できません" : error.message);
+  revalidatePath("/estimates", "layout");
 }

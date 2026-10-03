@@ -4,15 +4,19 @@ import { diff, latestOf, previousOf, simulate, sum, trend } from "./stats";
 
 const e = (id: string, issued_on: string, created_at = "2026-01-01T00:00:00Z") =>
   ({ id, title: id, issued_on, created_at }) as Estimate;
-const i = (estimate_id: string, name: string, unit_price: number, quantity = 1, per_guest = false, category = "other", amount: number | null = null) =>
-  ({ estimate_id, name, unit_price, quantity, per_guest, category, amount }) as EstimateItem;
+const i = (estimate_id: string, name: string, unit_price: number, quantity = 1, per_guest = false, category_id = "other", amount: number | null = null) =>
+  ({ estimate_id, name, unit_price, quantity, per_guest, category_id, amount }) as EstimateItem;
+const CATEGORIES = [
+  { id: "food", name: "料理", sort_order: 1 }, { id: "attire", name: "衣装・美容", sort_order: 2 },
+  { id: "flower", name: "装花", sort_order: 3 }, { id: "other", name: "その他", sort_order: 4 },
+];
 
 test("trend orders versions and shows change from the first", () => {
   const items = [i("v1", "料理", 10000, 50), i("v2", "料理", 12000, 60), i("v2", "値引き", -50000)];
-  const t = trend([e("v2", "2026-05-01"), e("v1", "2026-03-01")], items);
+  const t = trend([e("v2", "2026-05-01"), e("v1", "2026-03-01")], items, CATEGORIES);
   expect(t.versions.map((v) => v.id)).toEqual(["v1", "v2"]);
   expect([t.initial, t.latest, t.change]).toEqual([500000, 670000, 170000]);
-  expect(trend([], []).latest).toBe(0);
+  expect(trend([], [], CATEGORIES).latest).toBe(0);
 });
 
 test("trend shows each category across versions, skipping empty ones", () => {
@@ -20,10 +24,10 @@ test("trend shows each category across versions, skipping empty ones", () => {
     i("v1", "料理", 10000, 50, true, "food"), i("v1", "ドレス", 300000, 1, false, "attire"),
     i("v2", "料理", 12000, 50, true, "food"), i("v2", "ドレス", 250000, 1, false, "attire"), i("v2", "装花", 80000, 1, false, "flower"),
   ];
-  expect(trend([e("v1", "2026-03-01"), e("v2", "2026-05-01")], items).categories).toEqual([
-    { category: "food", label: "料理", totals: [500000, 600000], change: 100000 },
-    { category: "attire", label: "衣装・美容", totals: [300000, 250000], change: -50000 },
-    { category: "flower", label: "装花", totals: [0, 80000], change: 80000 },
+  expect(trend([e("v1", "2026-03-01"), e("v2", "2026-05-01")], items, CATEGORIES).categories).toEqual([
+    { id: "food", name: "料理", totals: [500000, 600000], change: 100000 },
+    { id: "attire", name: "衣装・美容", totals: [300000, 250000], change: -50000 },
+    { id: "flower", name: "装花", totals: [0, 80000], change: 80000 },
   ]);
 });
 

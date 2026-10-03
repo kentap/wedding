@@ -2,16 +2,20 @@ import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { DeleteButton } from "../guests/guest-form";
 import { deleteEstimate, duplicateEstimate, saveEstimate } from "./actions";
-import type { Estimate, EstimateItem } from "./schema";
+import { CategoriesEditor } from "./categories-editor";
+import type { Category, Estimate, EstimateItem } from "./schema";
 import { signedYen, trend, yen } from "./stats";
 
 export default async function EstimatesPage() {
   const supabase = await createClient();
-  const [estimates, items] = await Promise.all([
+  const [estimates, items, categories] = await Promise.all([
     supabase.from("estimates").select("*"),
-    supabase.from("estimate_items").select("estimate_id, category, unit_price, quantity, amount"),
+    supabase.from("estimate_items").select("estimate_id, category_id, unit_price, quantity, amount"),
+    supabase.from("estimate_categories").select("id, name, sort_order").order("sort_order").order("name"),
   ]);
-  const t = trend((estimates.data ?? []) as Estimate[], (items.data ?? []) as EstimateItem[]);
+  const allItems = (items.data ?? []) as EstimateItem[];
+  const t = trend((estimates.data ?? []) as Estimate[], allItems, (categories.data ?? []) as Category[]);
+  const usage = Object.fromEntries(Object.entries(Object.groupBy(allItems, (i) => i.category_id)).map(([k, v]) => [k, v!.length]));
   const max = Math.max(1, ...t.versions.map((x) => x.total));
   const multi = t.versions.length > 1;
   const latest = t.versions.at(-1);
@@ -104,8 +108,8 @@ export default async function EstimatesPage() {
               </thead>
               <tbody>
                 {t.categories.map((c) => (
-                  <tr key={c.category} className="border-b border-line">
-                    <td className="py-1 pr-3">{c.label}</td>
+                  <tr key={c.id} className="border-b border-line">
+                    <td className="py-1 pr-3">{c.name}</td>
                     {c.totals.map((v, n) => <td key={n} className="px-2 text-right">{yen(v)}</td>)}
                     {multi && <Change value={c.change} />}
                   </tr>
@@ -127,6 +131,7 @@ export default async function EstimatesPage() {
           <div className="mt-3">{newForm}</div>
         </details>
       )}
+      <CategoriesEditor categories={(categories.data ?? []) as Category[]} usage={usage} />
     </main>
   );
 }
