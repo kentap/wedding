@@ -5,9 +5,9 @@ import type { FormState } from "../guests/actions";
 import { addItems } from "./actions";
 import { CATEGORY, ROW } from "./schema";
 
-const INITIAL = [0, 1, 2];
+const INITIAL = [0];
 
-// 明細を何行かまとめて入力して一度に追加する。詳細と単価が空の行は無視
+// 明細を1行ずつ、または行を増やしてまとめて追加する。詳細と単価が空の行は無視
 export function NewItemsForm({ estimateId }: { estimateId: string }) {
   const [rows, setRows] = useState(INITIAL);
   const [state, setState] = useState<FormState>({});
@@ -57,7 +57,7 @@ export function NewItemsForm({ estimateId }: { estimateId: string }) {
         <button type="button" onClick={() => setRows([...rows, Math.max(...rows) + 1])} className="btn bg-balloon-blue">
           ＋ 行を増やす
         </button>
-        <button disabled={pending} className="btn bg-balloon-red">{pending ? "追加中…" : "まとめて追加"}</button>
+        <button disabled={pending} className="btn bg-balloon-red">{pending ? "追加中…" : rows.length > 1 ? `${rows.length}行まとめて追加` : "追加"}</button>
       </div>
     </form>
   );

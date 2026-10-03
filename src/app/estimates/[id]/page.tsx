@@ -74,7 +74,7 @@ export default async function EstimatePage({ params }: PageProps<"/estimates/[id
             </div>
           );
         })}
-        <h3 className="font-bold text-muted">＋ 明細を追加 <span className="text-xs font-normal">詳細と単価が空の行は無視します</span></h3>
+        <h3 className="font-bold text-muted">＋ 明細を追加 <span className="text-xs font-normal">「行を増やす」で複数行まとめて追加できます（詳細と単価が空の行は無視）</span></h3>
         <NewItemsForm estimateId={est.id} />
       </section>
 
