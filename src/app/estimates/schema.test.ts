@@ -38,3 +38,9 @@ test("parseItemRows reports problems with row numbers", () => {
     "3行目: 「数量」の値が不正です",
   ]);
 });
+
+test("parseItemRows accepts a single filled row among blank ones", () => {
+  const { items, errors } = rows(["food", "", "", "1", "", "", false], ["venue", "会場費", "300000", "1", "", "", false], ["other", "", "", "1", "", "", false]);
+  expect(errors).toEqual([]);
+  expect(items.map((i) => i.name)).toEqual(["会場費"]);
+});
