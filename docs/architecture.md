@@ -4,8 +4,8 @@
 
 ## 目的と前提
 
-- 新郎新婦2人が、PC とスマホから招待者を共同管理する。第1モジュールは招待者管理。
-- 将来はスケジュール、見積、ムービー、席次などのモジュールを追加する。
+- 新郎新婦2人が、PC とスマホから招待者と見積を共同管理する。モジュールは招待者管理と見積管理。
+- 将来はスケジュール、ムービー、席次などのモジュールを追加する。
 - **月額0円**で運用する（Vercel Hobby / Supabase Free、有料 API なし、カード登録なし）。
 - 氏名・住所・アレルギーを扱うため、**メンバー2人以外は一切読み書きできない**ことを最優先にする。
 - 規模はゲスト50〜100名。この規模を前提に、作り込みは最小限にする。
@@ -140,7 +140,7 @@ erDiagram
 ```
 
 - `members` は他テーブルと外部キーでつながっていない。ログインの許可リストとしてだけ使う（メールアドレスで照合するので、初回ログイン前に登録できる）。
-- 選択肢の値は DB の check 制約と `src/app/guests/constants.ts` の定数で二重に定義している。値を追加するときは両方を変える。
+- 選択肢の値は DB の check 制約と `src/app/guests/constants.ts`（見積のアイテムは `src/app/estimates/schema.ts`）の定数で二重に定義している。値を追加するときは両方を変える。
 - `updated_by` / `updated_at` はトリガー `touch()` が JWT のメールから自動で埋める。アプリからは送らない。
 - 席次の割り当ては `guests` に持たせず、将来の席次モジュールで `seat_assignments(guest_id, table_id)` として別テーブルにする。
 
@@ -152,7 +152,7 @@ src/
   lib/supabase/server.ts   サーバー用 Supabase クライアント
   app/
     layout.tsx             ヘッダー・ナビ（NAV 配列）・メンバー判定
-    page.tsx               ホーム（集計）
+    page.tsx               ホーム（各モジュールへの入口）
     login/, auth/callback/ ログイン
     balloons.tsx           風船と家のイラスト（SVG）
     guests/                招待者モジュール
@@ -161,9 +161,11 @@ src/
       actions.ts           Server Actions（保存・削除・一括更新）
       guests-table.tsx     一覧（PC は表、スマホはカード）
       guest-form.tsx       追加・編集フォーム
-      stats.ts             集計
+      stats.ts, summary.tsx 集計（一覧の上に表示）
       csv.ts, export/      CSV 出力
+      import.ts, import/   CSV 一括登録（登録済みの姓名はスキップ）
     households/            世帯モジュール
+    estimates/             見積モジュール（版・明細・アイテム別の推移・人数連動試算）
 supabase/
   migrations/              スキーマ・RLS（本番には db push で反映）
   seed.sql                 ローカル用メンバー
@@ -218,7 +220,8 @@ Vercel の環境変数を Production のみにしているのは、プレビュ�
 | Realtime を使わない | 2人の同時編集はまれ。画面の再読み込みで十分で、無料枠も消費しない |
 | 一覧は全件取得してブラウザ側で絞り込む | 100件程度なら1回の取得で足り、検索のたびに DB へ問い合わせずに済む |
 | E2E テストは作らない | 2人で使うアプリには過剰。RLS テストとユニットテストを自動化し、画面は手動で確認する |
-| CSV インポート画面は作らない | 初期投入は一度きりなので、Supabase Studio の CSV インポートで代用する |
+| CSV インポートは「全件CSV」と同じ見出しにする | 書き出したファイルを編集して戻せる。ID を持たないので、姓名が登録済みの行はスキップし、既存の更新はしない |
+| 見積は式場1つの版の推移として持つ（見積先テーブルを作らない） | 見積先は式場のみ。費用の内訳は明細のアイテム（カテゴリ）で見る |
 | Vercel Firewall は追加設定しない | 標準の DDoS 防御があり、データは RLS で守っている。無料プランは上限超過でも課金されない。異常時は Attack Challenge Mode を使う |
 
 ## 将来のモジュール
@@ -226,7 +229,6 @@ Vercel の環境変数を Production のみにしているのは、プレビュ�
 | モジュール | テーブル案 | 既存との接点 |
 |---|---|---|
 | スケジュール / マイルストーン | `milestones(due_date, status)` | 挙式日はこの時点で設定テーブルに追加する |
-| 見積管理 | `vendors`, `estimates`, `estimate_items` | 一覧テーブルはここで共通部品に切り出す |
 | ムービー作成 | `movie_requests(guest_id, 状況)`、Storage | `guests` を参照。Storage の無料枠（1GB）に注意 |
 | 席次 | `tables`, `seat_assignments(guest_id, table_id)` | `guests` の side / group_tag / relationship を使う |
 | ご祝儀・お車代・引出物 | `gifts(guest_id, ...)` | `guests` / `households` を参照 |
