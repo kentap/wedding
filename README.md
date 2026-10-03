@@ -32,6 +32,8 @@ npm run test:rls  # RLS テスト（ローカル Supabase 起動中に実行）
 
 ## ディレクトリ
 
+構成と設計判断は [docs/architecture.md](docs/architecture.md) を参照。
+
 ```
 src/app/guests/      招待者（一覧・フォーム・集計・CSV）
 src/app/households/  世帯
