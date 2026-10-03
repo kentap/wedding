@@ -1,13 +1,15 @@
 import type { Metadata, Viewport } from "next";
-import { Zen_Antique, Zen_Old_Mincho } from "next/font/google";
+import { Cormorant_Garamond, Shippori_Mincho, Shippori_Mincho_B1 } from "next/font/google";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { Balloons } from "./balloons";
 import "./globals.css";
 
-const body = Zen_Old_Mincho({ weight: ["400", "700"], subsets: ["latin"], variable: "--font-body" });
-const title = Zen_Antique({ weight: "400", subsets: ["latin"], variable: "--font-title" });
+const body = Shippori_Mincho({ weight: ["400", "600"], subsets: ["latin"], variable: "--font-body" });
+const title = Shippori_Mincho_B1({ weight: "800", subsets: ["latin"], variable: "--font-title" });
+// 見出しの英字・数字用
+const latin = Cormorant_Garamond({ weight: ["500", "700"], subsets: ["latin"], variable: "--font-latin" });
 
 export const metadata: Metadata = {
   title: "ふたりの冒険準備",
@@ -36,7 +38,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
   const isMember = data?.claims ? (await supabase.rpc("is_member")).data === true : false;
 
   return (
-    <html lang="ja" className={`${body.variable} ${title.variable} h-full antialiased`}>
+    <html lang="ja" className={`${body.variable} ${title.variable} ${latin.variable} h-full antialiased`}>
       <body className="min-h-full flex flex-col font-sans">
         {data?.claims && (
           <header className="mx-auto flex w-full max-w-5xl flex-wrap items-center gap-x-4 gap-y-2 px-4 pt-4">
@@ -44,7 +46,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
               <Balloons className="h-11 w-11 motion-safe:animate-[float_6s_ease-in-out_infinite]" />
               <span className="flex flex-col leading-tight">
                 <span className="font-display text-xl">ふたりの冒険準備</span>
-                <span className="text-[10px] tracking-[0.3em] text-muted">OUR WEDDING JOURNEY</span>
+                <span className="font-display text-[11px] tracking-[0.3em] text-muted">OUR WEDDING JOURNEY</span>
               </span>
             </Link>
             <nav className="order-last flex w-full gap-2 sm:order-none sm:w-auto">

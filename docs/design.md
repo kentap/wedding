@@ -23,10 +23,10 @@ Tailwind のユーティリティとして使える（例: `bg-balloon-red`、`t
 
 ## 文字
 
-- 本文: Zen Old Mincho（明朝体）。`font-sans` が既定でこれになる。
-- 見出し・大きな数字: Zen Antique（古風な活版風の明朝体）。`font-display` を付ける。
+- 本文: Shippori Mincho（シャープな明朝体）。`font-sans` が既定でこれになる。
+- 見出し・大きな数字: `font-display` を付ける。英字と数字は Cormorant Garamond（細身のセリフ体）、和文は Shippori Mincho B1 の太字で表示される。
 - ページ見出しは `<main>` 直下の `<h1 className="font-display text-2xl">`。蛍光ペン風の下線が自動で付く。
-- 英字の飾り（例: `OUR WEDDING JOURNEY`）は `text-[10px] tracking-[0.3em] text-muted` で小さく字間を空ける。
+- 英字の飾り（例: `OUR WEDDING JOURNEY`）は `font-display text-[11px] tracking-[0.3em] text-muted` で小さく字間を空ける。
 
 ## 部品クラス
 

@@ -24,7 +24,7 @@ export default function LoginPage() {
     <main className="flex flex-1 flex-col items-center justify-center gap-8 p-6 pt-12 pb-28">
       <Balloons house className="w-52 motion-safe:animate-[float_6s_ease-in-out_infinite]" />
       <div className="card flex w-full max-w-sm flex-col items-center gap-5 px-6 py-8 text-center">
-        <p className="text-xs tracking-[0.35em] text-muted">OUR WEDDING JOURNEY</p>
+        <p className="font-display text-sm tracking-[0.35em] text-muted">OUR WEDDING JOURNEY</p>
         <h1 className="font-display text-3xl">ふたりの冒険準備</h1>
         <p className="text-sm leading-relaxed text-muted">
           結婚式という大冒険へ、

@@ -19,7 +19,8 @@
   --color-balloon-purple: #9d84c9;
   --color-house: #4f9fa2;
   --font-sans: var(--font-body), "Hiragino Mincho ProN", "Yu Mincho", serif;
-  --font-display: var(--font-title), var(--font-body), serif;
+  /* 英字・数字は Cormorant、和文は Shippori Mincho B1 */
+  --font-display: var(--font-latin), var(--font-title), var(--font-body), serif;
 }
 
 body {
@@ -63,6 +64,11 @@ body::after {
   body::before {
     animation: drift 90s linear infinite alternate;
   }
+}
+
+/* Cormorant の数字は既定で高さが揃わないため、揃った数字にする */
+.font-display {
+  font-variant-numeric: lining-nums;
 }
 
 ::selection {
