@@ -15,6 +15,9 @@ export const CATEGORY = {
   other: "その他",
 } as const;
 
+// 明細の列: アイテム・詳細・単価・数量・金額・備考・人数連動・操作（ページとクライアント部品で共有）
+export const ROW = "grid grid-cols-2 items-center gap-2 sm:grid-cols-[8.5rem_1fr_7rem_4.5rem_7rem_1fr_4.5rem_auto]";
+
 export type Estimate = {
   id: string;
   title: string;
@@ -43,16 +46,21 @@ export const estimateSchema = z.object({
   notes: optional,
 });
 
-// int4 の範囲内に収め、桁の打ち間違いも弾く
-const yen = z.coerce.number().int().min(-100_000_000).max(100_000_000);
+// 整数で範囲内か。メッセージは複数行の追加でそのまま行ごとのエラーに使う
+const int = (label: string, min: number, max: number) => {
+  const error = `「${label}」の値が不正です`;
+  return z.coerce.number({ error }).int({ error }).min(min, { error }).max(max, { error });
+};
+// 金額は int4 の範囲内に収め、桁の打ち間違いも弾く
+const YEN = 100_000_000;
 
 export const itemSchema = z.object({
   category: z.enum(keys(CATEGORY)),
   name: z.string().trim().min(1, "詳細は必須です").max(200),
-  unit_price: yen,
-  quantity: z.coerce.number().int().min(0).max(10_000),
+  unit_price: int("単価", -YEN, YEN),
+  quantity: int("数量", 0, 10_000),
   // 空欄なら自動計算（単価×数量）
-  amount: z.preprocess((v) => String(v ?? "").trim() || null, yen.nullable()),
+  amount: z.preprocess((v) => String(v ?? "").trim() || null, int("金額", -YEN, YEN).nullable()),
   per_guest: z.boolean(),
   notes: optional,
 });
@@ -62,3 +70,25 @@ export const parseEstimateForm = (form: FormData) =>
 
 export const parseItemForm = (form: FormData) =>
   itemSchema.parse({ ...formToObject(itemSchema.shape, form), per_guest: form.get("per_guest") === "on" });
+
+// 複数行の明細フォーム（同名の入力欄が行数分並ぶ）を読む。詳細と単価が空の行は無視
+// 人数連動のチェックボックスはチェックされた行の番号だけが送られる
+export function parseItemRows(form: FormData) {
+  const fields = Object.keys(itemSchema.shape);
+  const cols = Object.fromEntries(fields.map((f) => [f, form.getAll(f).map(String)]));
+  const checked = new Set(form.getAll("per_guest").map(String));
+  const items: z.infer<typeof itemSchema>[] = [];
+  const errors: string[] = [];
+  cols.name.forEach((name, n) => {
+    const unit = cols.unit_price[n]?.trim() ?? "";
+    if (!name.trim() && !unit) return;
+    if (!unit) return void errors.push(`${n + 1}行目: 単価を入力してください`);
+    const parsed = itemSchema.safeParse({
+      ...Object.fromEntries(fields.map((f) => [f, cols[f][n] ?? ""])),
+      per_guest: checked.has(String(n)),
+    });
+    if (parsed.success) items.push(parsed.data);
+    else errors.push(`${n + 1}行目: ${parsed.error.issues[0].message}`);
+  });
+  return { items, errors };
+}

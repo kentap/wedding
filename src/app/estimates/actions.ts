@@ -4,7 +4,8 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
-import { parseEstimateForm, parseItemForm } from "./schema";
+import type { FormState } from "../guests/actions";
+import { parseEstimateForm, parseItemForm, parseItemRows } from "./schema";
 
 const uuid = z.uuid();
 
@@ -77,4 +78,19 @@ export async function deleteItem(id: string) {
   const { error } = await supabase.from("estimate_items").delete().eq("id", uuid.parse(id));
   if (error) throw error;
   revalidatePath("/estimates", "layout");
+}
+
+// 複数行の明細をまとめて追加する。1行でも不正なら何も登録しない
+export async function addItems(estimateId: string, form: FormData): Promise<FormState> {
+  if (form.getAll("name").length > 100) return { error: "一度に追加できるのは100行までです" };
+  const { items, errors } = parseItemRows(form);
+  if (errors.length) return { error: errors.join("\n") };
+  if (!items.length) return { error: "追加する明細を入力してください" };
+
+  const supabase = await createClient();
+  const id = uuid.parse(estimateId);
+  const { error } = await supabase.from("estimate_items").insert(items.map((i) => ({ ...i, estimate_id: id })));
+  if (error) return { error: error.message };
+  revalidatePath("/estimates", "layout");
+  return { message: `${items.length}件の明細を追加しました。` };
 }
