@@ -9,7 +9,10 @@ const i = (estimate_id: string, name: string, unit_price: number, quantity = 1, 
 const CATEGORIES = [
   { id: "food", name: "料理", sort_order: 1 }, { id: "attire", name: "衣装・美容", sort_order: 2 },
   { id: "flower", name: "装花", sort_order: 3 }, { id: "other", name: "その他", sort_order: 4 },
-];
+  { id: "discount", name: "割引", sort_order: 5 },
+].map((c) => ({ ...c, is_discount: c.id === "discount" }));
+// 割引のアイテムの明細（取得時に埋め込まれる category を付ける）
+const off = (item: EstimateItem) => ({ ...item, category_id: "discount", category: { is_discount: true } });
 
 test("trend orders versions and shows change from the first", () => {
   const items = [i("v1", "料理", 10000, 50), i("v2", "料理", 12000, 60), i("v2", "値引き", -50000)];
@@ -43,6 +46,20 @@ test("a manually entered amount (e.g. 0 for a discount) overrides unit price x q
   const items = [i("x", "料理", 15000, 60, true), i("x", "ウェルカムドリンク", 1000, 60, true, "drink", 0)];
   expect(sum(items)).toBe(900000);
   expect(simulate(items, 72)).toBe(1080000);
+});
+
+test("discount items are entered as positive and subtracted from totals", () => {
+  const items = [
+    i("v1", "料理", 15000, 60, true),
+    off(i("v1", "早割", 100000)),
+    off(i("v1", "料理の人数割引", 1000, 60, true)),
+    off(i("v1", "特典", 50000, 1, false, "discount", 30000)), // 金額の手入力も引く
+  ];
+  expect(sum(items)).toBe(900000 - 100000 - 60000 - 30000);
+  expect(simulate(items, 72)).toBe(1080000 - 100000 - 72000 - 30000);
+  const t = trend([e("v1", "2026-03-01")], items, CATEGORIES);
+  expect(t.categories.find((c) => c.id === "discount")?.totals).toEqual([-190000]);
+  expect(t.latest).toBe(710000);
 });
 
 test("simulate replaces per-guest quantities with the expected headcount", () => {

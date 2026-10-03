@@ -6,8 +6,8 @@ import { DeleteButton } from "../../guests/guest-form";
 import { summarize } from "../../guests/stats";
 import { deleteEstimate, deleteItem, duplicateEstimate, saveEstimate, saveItem } from "../actions";
 import { CategorySelect, NewItemsForm } from "../new-items-form";
-import { ROW, type Category, type Estimate, type EstimateItem } from "../schema";
-import { amount, diff, latestOf, listPrice, previousOf, signedYen, simulate, sum, yen } from "../stats";
+import { CATEGORY_COLUMNS, ITEM_COLUMNS, ROW, type Category, type Estimate, type EstimateItem } from "../schema";
+import { diff, latestOf, listPrice, previousOf, signedYen, simulate, sum, value, yen } from "../stats";
 
 export default async function EstimatePage({ params }: PageProps<"/estimates/[id]">) {
   const { id } = await params;
@@ -19,14 +19,14 @@ export default async function EstimatePage({ params }: PageProps<"/estimates/[id
   const [versions, guests, cats] = await Promise.all([
     supabase.from("estimates").select("*"),
     supabase.from("guests").select("contact_status, attendance"),
-    supabase.from("estimate_categories").select("id, name, sort_order").order("sort_order").order("name"),
+    supabase.from("estimate_categories").select(CATEGORY_COLUMNS).order("sort_order").order("name"),
   ]);
   const categories = (cats.data ?? []) as Category[];
   const prev = previousOf(est, (versions.data ?? []) as Estimate[]);
   const latest = latestOf((versions.data ?? []) as Estimate[])!;
   const items = await supabase
     .from("estimate_items")
-    .select("*")
+    .select(ITEM_COLUMNS)
     .in("estimate_id", prev ? [est.id, prev.id] : [est.id])
     .order("created_at");
   const all = (items.data ?? []) as EstimateItem[];
@@ -73,6 +73,7 @@ export default async function EstimatePage({ params }: PageProps<"/estimates/[id
             <details key={c.id} className="group card px-3 py-2">
               <summary className="flex cursor-pointer items-center gap-2 font-bold">
                 <span className="text-muted transition group-open:rotate-90">▸</span>{c.name}
+                {c.is_discount && <span className="rounded-full bg-balloon-green/40 px-2 text-xs">割引</span>}
                 <span className="text-xs font-normal text-muted">{rows.length}件</span>
                 <span className="ml-auto">{yen(sum(rows))}</span>
               </summary>
@@ -154,7 +155,7 @@ function ItemRow({ estimateId, item: i, expected, categories }: {
         <input name="quantity" aria-label="数量" type="number" min={0} defaultValue={i.quantity} required className="input py-1" />
         <span>
           <input name="amount" aria-label="金額（空欄なら単価×数量）" type="number" defaultValue={i.amount ?? ""}
-            placeholder={amount(i).toLocaleString("ja-JP")} className="input py-1 text-right" />
+            placeholder={value(i).toLocaleString("ja-JP")} className="input py-1 text-right" />
           {i.amount !== null && i.amount !== listPrice(i) && (
             <span className="block text-right text-xs text-muted">通常 {yen(listPrice(i))}</span>
           )}

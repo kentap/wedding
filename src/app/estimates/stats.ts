@@ -2,12 +2,17 @@ import type { Category, Estimate, EstimateItem } from "./schema";
 
 // 金額が手入力されていればそれを、なければ 単価×数量
 export const listPrice = (i: EstimateItem) => i.unit_price * i.quantity;
-export const amount = (i: EstimateItem) => i.amount ?? listPrice(i);
+// 入力どおりの金額（割引でもプラス）
+export const value = (i: EstimateItem) => i.amount ?? listPrice(i);
+// 割引のアイテムは合計から引く
+const sign = (i: EstimateItem) => (i.category?.is_discount ? -1 : 1);
+// 合計への寄与（割引ならマイナス）
+export const amount = (i: EstimateItem) => sign(i) * value(i);
 export const sum = (items: EstimateItem[]) => items.reduce((s, i) => s + amount(i), 0);
 
 // 人数連動の項目だけ 単価×予定人数 に置き換えた合計（金額を手入力した項目はそのまま）
 export const simulate = (items: EstimateItem[], expected: number) =>
-  items.reduce((s, i) => s + (i.per_guest && i.amount === null ? i.unit_price * expected : amount(i)), 0);
+  items.reduce((s, i) => s + (i.per_guest && i.amount === null ? sign(i) * i.unit_price * expected : amount(i)), 0);
 
 const chronological = (a: Estimate, b: Estimate) =>
   a.issued_on.localeCompare(b.issued_on) || a.created_at.localeCompare(b.created_at);
