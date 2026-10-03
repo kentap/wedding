@@ -1,0 +1,47 @@
+@import "tailwindcss";
+
+/* 空・風船・パステルの家・冒険ノートの紙 */
+@theme {
+  --color-sky: #bfe3f2;
+  --color-paper: #fffaf0;
+  --color-ink: #3d3027;
+  --color-muted: #8a7b6c;
+  --color-line: #e6d9c3;
+  --color-balloon-red: #e8665a;
+  --color-balloon-yellow: #f5c84c;
+  --color-balloon-blue: #5aa9d6;
+  --color-balloon-pink: #f19cb2;
+  --color-balloon-green: #7cc4a4;
+  --color-balloon-purple: #a68bd1;
+  --color-house: #4f9fa2;
+  --font-sans: var(--font-maru), system-ui, sans-serif;
+  --font-display: var(--font-pop), var(--font-maru), sans-serif;
+}
+
+body {
+  color: var(--color-ink);
+  background:
+    radial-gradient(ellipse 60% 40px at 15% 120px, #fff9 60%, transparent 61%),
+    radial-gradient(ellipse 50% 32px at 85% 260px, #fff8 60%, transparent 61%),
+    linear-gradient(#bfe3f2, #e7f4fa 420px, #fdf6e8 900px);
+}
+
+@layer components {
+  .card {
+    @apply rounded-2xl border-2 border-line bg-paper p-4 shadow-[0_3px_0_var(--color-line)];
+  }
+  .btn {
+    @apply inline-flex items-center justify-center rounded-full px-4 py-2 font-bold text-white shadow-[0_3px_0_#0002] transition active:translate-y-0.5 active:shadow-none disabled:opacity-50;
+  }
+  .input {
+    @apply w-full rounded-xl border-2 border-line bg-white px-3 py-2 text-base outline-none focus:border-balloon-blue;
+  }
+  .label {
+    @apply flex flex-col gap-1 text-sm font-bold text-muted;
+  }
+}
+
+@keyframes float {
+  0%, 100% { transform: translateY(0) rotate(-1deg); }
+  50% { transform: translateY(-10px) rotate(1deg); }
+}
