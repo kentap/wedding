@@ -1,6 +1,6 @@
 # wedding
 
-結婚式準備アプリ。第1モジュールは招待者管理（声かけ・関係性・出席可否・世帯）。
+結婚式準備アプリ。招待者管理（声かけ・関係性・出席可否・世帯）と見積管理（版ごとの費用推移）。
 
 - Next.js (App Router) + Supabase (Auth / Postgres) + Vercel
 - 月額0円運用（Vercel Hobby / Supabase Free）。**有料プランへのアップグレード・カード登録はしない**
@@ -37,6 +37,7 @@ npm run test:rls  # RLS テスト（ローカル Supabase 起動中に実行）
 ```
 src/app/guests/      招待者（一覧・フォーム・集計・CSV）
 src/app/households/  世帯
+src/app/estimates/   見積（版ごとの推移・人数連動試算）
 src/app/layout.tsx   ナビ（モジュールを追加したら NAV に1行足す）
 supabase/migrations/ スキーマと RLS
 ```
@@ -63,8 +64,7 @@ npx supabase db push
 
 ### 招待者の初期投入
 
-Supabase ダッシュボード > Table Editor > `guests` > Insert > Import data from CSV。
-列名はテーブルのカラム名（`last_name`, `side` など）、値は英語キー（`groom`, `friend` など。`src/app/guests/constants.ts` 参照）。
+アプリの「招待者 > CSVインポート」から一括登録できる。見出しは「全件CSV」と同じ（列の説明は取り込み画面にある）。
 
 ### バックアップ
 

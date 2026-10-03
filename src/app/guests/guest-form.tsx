@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import { saveGuest } from "./actions";
 import {
   ATTENDANCE,
@@ -15,6 +15,7 @@ import {
 
 export function GuestForm({ guest, households }: { guest?: Guest; households: Household[] }) {
   const [state, action, pending] = useActionState(saveGuest.bind(null, guest?.id ?? null), {});
+  const [householdId, setHouseholdId] = useState(guest?.household_id ?? "");
   const text = (name: keyof Guest, label: string, required = false) => (
     <label className="label">
       {label}
@@ -48,10 +49,20 @@ export function GuestForm({ guest, households }: { guest?: Guest; households: Ho
       {select("relationship_category", "関係性", RELATIONSHIP)}
       {text("relationship_detail", "関係の詳細（例: 叔父、大学ゼミ同期）")}
       {text("group_tag", "グループ（例: 大学サークル）")}
-      {select("household_id", "世帯", {
-        "": "なし",
-        ...Object.fromEntries(households.map((h) => [h.id, h.name])),
-      })}
+      <label className="label">
+        世帯
+        <select name="household_id" value={householdId} onChange={(e) => setHouseholdId(e.target.value)} className="input">
+          <option value="">なし</option>
+          {households.map((h) => <option key={h.id} value={h.id}>{h.name}</option>)}
+          <option value="new">＋ 新しい世帯を作る</option>
+        </select>
+      </label>
+      {householdId === "new" && (
+        <label className="label">
+          新しい世帯名（空欄なら「姓＋家」）
+          <input name="new_household" maxLength={100} placeholder="山田家" className="input" />
+        </label>
+      )}
       {select("priority", "優先度", PRIORITY)}
       {select("contact_status", "声かけ", CONTACT_STATUS)}
       {select("attendance", "出席", ATTENDANCE)}
@@ -72,10 +83,12 @@ export function GuestForm({ guest, households }: { guest?: Guest; households: Ho
   );
 }
 
-export function DeleteButton({ action }: { action: () => Promise<void> }) {
+export function DeleteButton({ action, label = "削除", message = "削除しますか？" }: {
+  action: () => Promise<void>; label?: string; message?: string;
+}) {
   return (
-    <form action={action} onSubmit={(e) => !confirm("削除しますか？") && e.preventDefault()}>
-      <button className="text-sm text-balloon-red underline">削除</button>
+    <form action={action} onSubmit={(e) => !confirm(message) && e.preventDefault()}>
+      <button className="text-sm text-balloon-red underline">{label}</button>
     </form>
   );
 }
