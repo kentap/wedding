@@ -33,11 +33,11 @@ export function NewItemsForm({ estimateId, categories }: { estimateId: string; c
         <div key={id} className="flex items-center gap-2 rounded-xl border-2 border-dashed border-line bg-paper p-2">
           <div className={`${ROW} flex-1`}>
             <CategorySelect categories={categories} />
-            <input name="name" aria-label="詳細" placeholder="詳細" className="input" />
-            <input name="unit_price" aria-label="単価（円）" placeholder="単価" type="number" className="input" />
-            <input name="quantity" aria-label="数量" type="number" min={0} defaultValue={1} className="input" />
-            <input name="amount" aria-label="金額（空欄なら単価×数量）" placeholder="自動" type="number" className="input text-right" />
-            <textarea name="notes" aria-label="備考" placeholder="備考" rows={1} maxLength={500} className="input field-sizing-content resize-y" />
+            <input name="name" aria-label="詳細" placeholder="詳細" className="input py-1" />
+            <input name="unit_price" aria-label="単価（円）" placeholder="単価" type="number" className="input py-1" />
+            <input name="quantity" aria-label="数量" type="number" min={0} defaultValue={1} className="input py-1" />
+            <input name="amount" aria-label="金額（空欄なら単価×数量）" placeholder="自動" type="number" className="input py-1 text-right" />
+            <textarea name="notes" aria-label="備考" placeholder="備考" rows={1} maxLength={500} className="input field-sizing-content resize-y py-1" />
             <label className="flex items-center gap-1 text-sm font-bold text-muted">
               <input type="checkbox" name="per_guest" value={n} className="h-5 w-5" />
               <span className="sm:hidden">人数連動</span>
@@ -63,7 +63,7 @@ export function NewItemsForm({ estimateId, categories }: { estimateId: string; c
 
 export function CategorySelect({ categories, defaultValue }: { categories: Category[]; defaultValue?: string }) {
   return (
-    <select name="category_id" aria-label="アイテム" defaultValue={defaultValue} className="input">
+    <select name="category_id" aria-label="アイテム" defaultValue={defaultValue} className="input py-1">
       {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
     </select>
   );

@@ -65,15 +65,22 @@ export default async function EstimatePage({ params }: PageProps<"/estimates/[id
       </div>
 
       <section className="flex flex-col gap-2">
-        <h2 className="font-bold">明細</h2>
-        <ItemHeader />
+        <h2 className="font-bold">明細 <span className="text-xs font-normal text-muted">アイテム名を押すと開閉します</span></h2>
+        {/* 明細が増えてもページが伸びないよう、アイテムごとに折りたたむ（閉じていても件数と小計は見える） */}
         {categories.map((c) => {
           const rows = mine.filter((i) => i.category_id === c.id);
           return rows.length > 0 && (
-            <div key={c.id} className="flex flex-col gap-2">
-              <h3 className="flex justify-between font-bold text-muted">{c.name}<span>{yen(sum(rows))}</span></h3>
-              {rows.map((i) => <ItemRow key={i.id} estimateId={est.id} item={i} expected={expected} categories={categories} />)}
-            </div>
+            <details key={c.id} className="group card px-3 py-2">
+              <summary className="flex cursor-pointer items-center gap-2 font-bold">
+                <span className="text-muted transition group-open:rotate-90">▸</span>{c.name}
+                <span className="text-xs font-normal text-muted">{rows.length}件</span>
+                <span className="ml-auto">{yen(sum(rows))}</span>
+              </summary>
+              <div className="mt-2">
+                <ItemHeader />
+                {rows.map((i) => <ItemRow key={i.id} estimateId={est.id} item={i} expected={expected} categories={categories} />)}
+              </div>
+            </details>
           );
         })}
         <h3 className="font-bold text-muted">＋ 明細を追加 <span className="text-xs font-normal">「行を増やす」で複数行まとめて追加できます（詳細と単価が空の行は無視）</span></h3>
@@ -129,7 +136,7 @@ export default async function EstimatePage({ params }: PageProps<"/estimates/[id
 
 function ItemHeader() {
   return (
-    <div className={`${ROW} hidden px-2 text-xs font-bold text-muted sm:grid`}>
+    <div className={`${ROW} hidden pr-12 text-xs font-bold text-muted sm:grid`}>
       <span>アイテム</span><span>詳細</span><span>単価（円）</span><span>数量</span><span>金額（空欄で自動）</span><span>備考</span><span>人数連動</span><span />
     </div>
   );
@@ -139,15 +146,15 @@ function ItemRow({ estimateId, item: i, expected, categories }: {
   estimateId: string; item: EstimateItem; expected: number; categories: Category[];
 }) {
   return (
-    <div className="flex items-center gap-2 rounded-xl border-2 border-line bg-paper p-2">
+    <div className="flex items-center gap-2 border-b border-line py-1 last:border-b-0">
       <form action={saveItem.bind(null, estimateId, i.id)} className={`${ROW} flex-1`}>
         <CategorySelect categories={categories} defaultValue={i.category_id} />
-        <input name="name" aria-label="詳細" placeholder="詳細" defaultValue={i.name} required className="input" />
-        <input name="unit_price" aria-label="単価（円）" placeholder="単価" type="number" defaultValue={i.unit_price} required className="input" />
-        <input name="quantity" aria-label="数量" type="number" min={0} defaultValue={i.quantity} required className="input" />
+        <input name="name" aria-label="詳細" placeholder="詳細" defaultValue={i.name} required className="input py-1" />
+        <input name="unit_price" aria-label="単価（円）" placeholder="単価" type="number" defaultValue={i.unit_price} required className="input py-1" />
+        <input name="quantity" aria-label="数量" type="number" min={0} defaultValue={i.quantity} required className="input py-1" />
         <span>
           <input name="amount" aria-label="金額（空欄なら単価×数量）" type="number" defaultValue={i.amount ?? ""}
-            placeholder={amount(i).toLocaleString("ja-JP")} className="input text-right" />
+            placeholder={amount(i).toLocaleString("ja-JP")} className="input py-1 text-right" />
           {i.amount !== null && i.amount !== listPrice(i) && (
             <span className="block text-right text-xs text-muted">通常 {yen(listPrice(i))}</span>
           )}
@@ -156,12 +163,12 @@ function ItemRow({ estimateId, item: i, expected, categories }: {
           )}
         </span>
         <textarea name="notes" aria-label="備考" placeholder="備考" rows={1} maxLength={500} defaultValue={i.notes ?? ""}
-          className="input field-sizing-content resize-y" />
+          className="input field-sizing-content resize-y py-1" />
         <label className="flex items-center gap-1 text-sm font-bold text-muted">
           <input type="checkbox" name="per_guest" defaultChecked={i.per_guest} className="h-5 w-5" />
           <span className="sm:hidden">人数連動</span>
         </label>
-        <button className="btn bg-balloon-blue">保存</button>
+        <button className="btn bg-balloon-blue px-3 py-1 text-sm">保存</button>
       </form>
       <DeleteButton action={deleteItem.bind(null, i.id)} />
     </div>
