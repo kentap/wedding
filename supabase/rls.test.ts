@@ -92,24 +92,36 @@ test("categories used by items cannot be deleted, unused ones can", async () => 
   expect((await member.from("estimate_categories").delete().eq("id", unused.id)).error).toBeNull();
 });
 
-test("bgm: one decided song per scene, scenes with songs cannot be deleted", async () => {
-  const insert = (title: string, is_decided: boolean) => member.from("bgm_songs").insert({ scene_id: sceneId, title, is_decided });
-  expect((await insert("決定1", true)).error).toBeNull();
-  expect((await insert("決定2", true)).error?.code).toBe("23505");
+test("bgm: scenes with songs cannot be deleted, http urls are rejected", async () => {
   expect((await member.from("bgm_scenes").delete().eq("id", sceneId)).error?.code).toBe("23503");
   expect((await member.from("bgm_songs").insert({ scene_id: sceneId, title: "x", youtube_url: "http://example.com" })).error?.code).toBe("23514");
 });
 
-test("bgm: decide_bgm_song switches the decision in one step", async () => {
+test("bgm: decide_bgm_song keeps one decision in single scenes and adds in multiple scenes", async () => {
   const { data: s2 } = await member.from("bgm_songs").insert({ scene_id: sceneId, title: "切替先" }).select().single();
+  const decide = (id: string, decided: boolean) => member.rpc("decide_bgm_song", { song_id: id, decided });
   const decidedTitles = async () =>
-    ((await admin.from("bgm_songs").select("title").eq("scene_id", sceneId).eq("is_decided", true)).data ?? []).map((r) => r.title);
-  expect((await member.rpc("decide_bgm_song", { song_id: existingSongId, decided: true })).error).toBeNull();
+    ((await admin.from("bgm_songs").select("title").eq("scene_id", sceneId).eq("is_decided", true).order("title")).data ?? []).map((r) => r.title);
+
+  // 1曲のシーン: 新しく決定すると前の決定が外れる
+  expect((await decide(existingSongId, true)).error).toBeNull();
   expect(await decidedTitles()).toEqual(["既存の候補"]);
-  expect((await member.rpc("decide_bgm_song", { song_id: s2!.id, decided: true })).error).toBeNull();
+  expect((await decide(s2!.id, true)).error).toBeNull();
   expect(await decidedTitles()).toEqual(["切替先"]);
-  expect((await member.rpc("decide_bgm_song", { song_id: s2!.id, decided: false })).error).toBeNull();
-  expect(await decidedTitles()).toEqual([]);
+  // 2人が同時に別の曲を決定しても、1曲のシーンでは決定が重ならない（シーンの行ロック）
+  await Promise.all([decide(existingSongId, true), decide(s2!.id, true)]);
+  expect(await decidedTitles()).toHaveLength(1);
+  await decide(s2!.id, true);
+
+  // 複数曲のシーン: 決定を追加できる
+  await member.from("bgm_scenes").update({ allow_multiple: true }).eq("id", sceneId);
+  expect((await decide(existingSongId, true)).error).toBeNull();
+  expect(await decidedTitles()).toEqual(["切替先", "既存の候補"]);
+  expect((await decide(s2!.id, false)).error).toBeNull();
+  expect(await decidedTitles()).toEqual(["既存の候補"]);
+
+  await member.from("bgm_scenes").update({ allow_multiple: false }).eq("id", sceneId);
+  await decide(existingSongId, false);
 });
 
 test("member cannot modify members", async () => {

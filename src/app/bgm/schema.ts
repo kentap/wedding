@@ -4,7 +4,8 @@ import { formToObject, keys, optional } from "../guests/schema";
 // DB の check 制約と対応させる（supabase/migrations/*_bgm.sql）
 export const ISUM = { unknown: "未確認", registered: "ISUM登録あり", not_registered: "ISUM登録なし" } as const;
 
-export type Scene = { id: string; name: string; sort_order: number };
+// allow_multiple: 歓談など複数曲を決定できるシーン
+export type Scene = { id: string; name: string; sort_order: number; allow_multiple: boolean };
 export type Song = {
   id: string;
   scene_id: string;
@@ -65,6 +66,7 @@ export const formatStart = (s: number) => `${Math.floor(s / 60)}:${String(s % 60
 export const sceneSchema = z.object({
   name: z.string().trim().min(1, "シーン名は必須です").max(50),
   sort_order: z.coerce.number({ error: "「並び順」の値が不正です" }).int().min(0).max(10_000),
+  allow_multiple: z.boolean(),
 });
 
 export const songSchema = z.object({
@@ -80,5 +82,6 @@ export const songSchema = z.object({
   notes: optional,
 });
 
-export const parseSceneForm = (form: FormData) => sceneSchema.safeParse(formToObject(sceneSchema.shape, form));
+export const parseSceneForm = (form: FormData) =>
+  sceneSchema.safeParse({ ...formToObject(sceneSchema.shape, form), allow_multiple: form.get("allow_multiple") === "on" });
 export const parseSongForm = (form: FormData) => songSchema.safeParse(formToObject(songSchema.shape, form));
