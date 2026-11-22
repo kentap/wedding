@@ -33,12 +33,17 @@ export async function saveSong(id: string | null, form: FormData): Promise<FormS
   const parsed = parseSongForm(form);
   if (!parsed.success) return { error: parsed.error.issues[0].message };
   const supabase = await createClient();
-  const { error } = id
-    ? await supabase.from("bgm_songs").update(parsed.data).eq("id", uuid.parse(id))
-    : await supabase.from("bgm_songs").insert(parsed.data);
-  // 決定済みの曲を、決定済みの曲があるシーンへ移したとき（決定はシーンに1曲）
-  if (error?.code === "23505") return { error: "移動先のシーンには決定済みの曲があります。先にどちらかの決定を外してください" };
-  if (error) return { error: error.message };
+  if (id) {
+    // 別のシーンへ移した曲は候補に戻す（移動先が1曲のシーンなら決定が重なるため）
+    const songId = uuid.parse(id);
+    const { data: current } = await supabase.from("bgm_songs").select("scene_id").eq("id", songId).single();
+    const moved = current !== null && current.scene_id !== parsed.data.scene_id;
+    const { error } = await supabase.from("bgm_songs").update(moved ? { ...parsed.data, is_decided: false } : parsed.data).eq("id", songId);
+    if (error) return { error: error.message };
+  } else {
+    const { error } = await supabase.from("bgm_songs").insert(parsed.data);
+    if (error) return { error: error.message };
+  }
   revalidatePath("/", "layout");
   return { message: "保存しました" };
 }

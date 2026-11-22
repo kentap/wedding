@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { formatStart, mediaOf, parseStart, searchUrls, songInfoOf, songSchema } from "./schema";
+import { formatStart, mediaOf, parseSceneForm, parseStart, searchUrls, songInfoOf, songSchema } from "./schema";
 
 test("mediaOf recognizes YouTube links in their common shapes", () => {
   for (const url of [
@@ -54,4 +54,16 @@ test("songInfoOf takes the song title and drops the Topic suffix from the channe
   expect(songInfoOf({ title: "糸", author_name: "Miyuki Nakajima - Topic" })).toEqual({ title: "糸", artist: "Miyuki Nakajima" });
   expect(songInfoOf({ title: "あいみょん - マリーゴールド【OFFICIAL MUSIC VIDEO】", author_name: "あいみょん" }))
     .toEqual({ title: "あいみょん - マリーゴールド【OFFICIAL MUSIC VIDEO】", artist: "あいみょん" });
+});
+
+test("parseSceneForm reads the multiple-songs checkbox", () => {
+  const form = (multiple: boolean) => {
+    const f = new FormData();
+    f.set("name", "歓談");
+    f.set("sort_order", "40");
+    if (multiple) f.set("allow_multiple", "on");
+    return parseSceneForm(f).data;
+  };
+  expect(form(true)).toEqual({ name: "歓談", sort_order: 40, allow_multiple: true });
+  expect(form(false)?.allow_multiple).toBe(false);
 });

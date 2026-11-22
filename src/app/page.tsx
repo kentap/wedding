@@ -12,7 +12,7 @@ export default async function Home() {
     supabase.from("estimates").select("*"),
     supabase.from("estimate_items").select(ITEM_TOTAL_COLUMNS),
     supabase.from("bgm_scenes").select("id", { count: "exact", head: true }),
-    supabase.from("bgm_songs").select("id", { count: "exact", head: true }).eq("is_decided", true),
+    supabase.from("bgm_songs").select("scene_id").eq("is_decided", true),
   ]);
   const s = summarize((guests.data ?? []) as Guest[]);
   const t = trend((estimates.data ?? []) as Estimate[], (items.data ?? []) as unknown as EstimateItem[], []);
@@ -22,7 +22,7 @@ export default async function Home() {
       <div className="grid gap-3 sm:grid-cols-2">
         <Entry href="/guests" title="招待者管理" value={`${s.total}人`} note="声かけ対象（見送り除く）" color="bg-balloon-red" />
         <Entry href="/estimates" title="見積管理" value={yen(t.latest)} note="最新の見積" color="bg-balloon-pink" />
-        <Entry href="/bgm" title="BGM" value={`${decided.count ?? 0} / ${scenes.count ?? 0}`} note="決定したシーン" color="bg-balloon-purple" />
+        <Entry href="/bgm" title="BGM" value={`${new Set(decided.data?.map((s) => s.scene_id)).size} / ${scenes.count ?? 0}`} note="決定したシーン" color="bg-balloon-purple" />
       </div>
     </main>
   );
