@@ -97,7 +97,7 @@ test("bgm: one decided song per scene, scenes with songs cannot be deleted", asy
   expect((await insert("決定1", true)).error).toBeNull();
   expect((await insert("決定2", true)).error?.code).toBe("23505");
   expect((await member.from("bgm_scenes").delete().eq("id", sceneId)).error?.code).toBe("23503");
-  expect((await member.from("bgm_songs").insert({ scene_id: sceneId, title: "x", url: "http://example.com" })).error?.code).toBe("23514");
+  expect((await member.from("bgm_songs").insert({ scene_id: sceneId, title: "x", youtube_url: "http://example.com" })).error?.code).toBe("23514");
 });
 
 test("bgm: decide_bgm_song switches the decision in one step", async () => {

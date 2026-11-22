@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { formatStart, mediaOf, parseStart, songSchema } from "./schema";
+import { formatStart, mediaOf, parseStart, searchUrls, songInfoOf, songSchema } from "./schema";
 
 test("mediaOf recognizes YouTube links in their common shapes", () => {
   for (const url of [
@@ -32,9 +32,26 @@ test("start position accepts m:ss or seconds", () => {
 });
 
 test("songSchema validates url and start position with readable messages", () => {
-  const base = { scene_id: "00000000-0000-4000-8000-000000000001", title: "曲", artist: "", url: "", start_seconds: "", isum: "unknown", notes: "" };
-  expect(songSchema.parse(base)).toMatchObject({ url: null, start_seconds: 0, artist: null });
-  expect(songSchema.parse({ ...base, url: "https://youtu.be/dQw4w9WgXcQ", start_seconds: "1:05" })).toMatchObject({ start_seconds: 65 });
-  expect(songSchema.safeParse({ ...base, url: "https://example.com" }).error?.issues[0].message).toBe("YouTube か Amazon Music の URL を入力してください");
+  const base = { scene_id: "00000000-0000-4000-8000-000000000001", title: "曲", artist: "", youtube_url: "", amazon_url: "", start_seconds: "", isum: "unknown", notes: "" };
+  expect(songSchema.parse(base)).toMatchObject({ youtube_url: null, amazon_url: null, start_seconds: 0, artist: null });
+  expect(songSchema.parse({
+    ...base, youtube_url: "https://youtu.be/dQw4w9WgXcQ", amazon_url: "https://music.amazon.co.jp/tracks/B0X", start_seconds: "1:05",
+  })).toMatchObject({ start_seconds: 65 });
+  // 欄を取り違えたら教える
+  expect(songSchema.safeParse({ ...base, youtube_url: "https://music.amazon.co.jp/tracks/B0X" }).error?.issues[0].message).toBe("YouTube の URL を入力してください");
+  expect(songSchema.safeParse({ ...base, amazon_url: "https://youtu.be/dQw4w9WgXcQ" }).error?.issues[0].message).toBe("Amazon Music の URL を入力してください");
   expect(songSchema.safeParse({ ...base, start_seconds: "1分" }).error?.issues[0].message).toBe("開始位置は「1:23」の形で入力してください");
+});
+
+test("searchUrls builds search pages from title and artist", () => {
+  expect(searchUrls(" 糸 中島みゆき ")).toEqual({
+    youtube: "https://www.youtube.com/results?search_query=%E7%B3%B8%20%E4%B8%AD%E5%B3%B6%E3%81%BF%E3%82%86%E3%81%8D",
+    amazon: "https://music.amazon.co.jp/search/%E7%B3%B8%20%E4%B8%AD%E5%B3%B6%E3%81%BF%E3%82%86%E3%81%8D",
+  });
+});
+
+test("songInfoOf takes the song title and drops the Topic suffix from the channel", () => {
+  expect(songInfoOf({ title: "糸", author_name: "Miyuki Nakajima - Topic" })).toEqual({ title: "糸", artist: "Miyuki Nakajima" });
+  expect(songInfoOf({ title: "あいみょん - マリーゴールド【OFFICIAL MUSIC VIDEO】", author_name: "あいみょん" }))
+    .toEqual({ title: "あいみょん - マリーゴールド【OFFICIAL MUSIC VIDEO】", artist: "あいみょん" });
 });

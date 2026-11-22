@@ -10,14 +10,15 @@ export type Song = {
   scene_id: string;
   title: string;
   artist: string | null;
-  url: string | null;
+  youtube_url: string | null;
+  amazon_url: string | null;
   start_seconds: number;
   isum: keyof typeof ISUM;
   is_decided: boolean;
   notes: string | null;
 };
 
-// 試聴できる URL か判定する。YouTube はページ内で再生、Amazon Music はリンクで開く
+// URL がどのサービスか判定する。YouTube はページ内で再生、Amazon Music はリンクで開く
 export type Media = { kind: "youtube"; id: string } | { kind: "amazon" };
 export function mediaOf(url: string): Media | null {
   let u: URL;
@@ -46,6 +47,19 @@ export const parseStart = (v: string) => {
   if (!v.trim()) return 0;
   return m ? Number(m[1] ?? 0) * 60 + Number(m[2]) : NaN;
 };
+// 曲を探すときの検索ページ（別タブで開く）
+export const searchUrls = (query: string) => {
+  const q = encodeURIComponent(query.trim());
+  return { youtube: `https://www.youtube.com/results?search_query=${q}`, amazon: `https://music.amazon.co.jp/search/${q}` };
+};
+
+// YouTube の oEmbed（動画のタイトルとチャンネル名）から曲名・アーティストを作る。
+// 音源動画（「アーティスト - Topic」のチャンネル）はタイトルがそのまま曲名。それ以外は手で整えてもらう
+export const oembedSchema = z.object({ title: z.string().max(500), author_name: z.string().max(500) });
+export function songInfoOf({ title, author_name }: z.infer<typeof oembedSchema>) {
+  return { title: title.trim(), artist: author_name.replace(/ - Topic$/, "").trim() };
+}
+
 export const formatStart = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 
 export const sceneSchema = z.object({
@@ -57,7 +71,8 @@ export const songSchema = z.object({
   scene_id: z.uuid({ error: "シーンを選んでください" }),
   title: z.string().trim().min(1, "曲名は必須です").max(200),
   artist: optional,
-  url: optional.refine((v) => v === null || mediaOf(v) !== null, "YouTube か Amazon Music の URL を入力してください"),
+  youtube_url: optional.refine((v) => v === null || mediaOf(v)?.kind === "youtube", "YouTube の URL を入力してください"),
+  amazon_url: optional.refine((v) => v === null || mediaOf(v)?.kind === "amazon", "Amazon Music の URL を入力してください"),
   start_seconds: z.string().transform(parseStart).pipe(
     z.number({ error: "開始位置は「1:23」の形で入力してください" }).int().min(0).max(36_000),
   ),

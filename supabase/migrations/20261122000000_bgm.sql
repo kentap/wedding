@@ -14,8 +14,10 @@ create table bgm_songs (
   scene_id uuid not null references bgm_scenes (id) on delete restrict,
   title text not null,
   artist text,
-  url text check (url like 'https://%'), -- YouTube か Amazon Music（アプリで検証）
-  start_seconds integer not null default 0 check (start_seconds >= 0),
+  -- 試聴は YouTube（ページ内）、Amazon Music はリンクで開く。ホストはアプリで検証する
+  youtube_url text check (youtube_url like 'https://%'),
+  amazon_url text check (amazon_url like 'https://%'),
+  start_seconds integer not null default 0 check (start_seconds >= 0), -- YouTube の試聴の開始位置
   -- 式場で流せるか（著作権の手続き）。src/app/bgm/schema.ts の ISUM と対応させる
   isum text not null default 'unknown' check (isum in ('unknown', 'registered', 'not_registered')),
   is_decided boolean not null default false,
@@ -62,7 +64,8 @@ $$;
 revoke execute on function decide_bgm_song(uuid, boolean) from public, anon;
 grant execute on function decide_bgm_song(uuid, boolean) to authenticated;
 
--- よくある披露宴の流れを初期値にする（画面から追加・変更・削除できる）
+-- よくある披露宴の流れ（ムービーを含む）を初期値にする（画面から追加・変更・削除できる）
 insert into bgm_scenes (name, sort_order) values
-  ('迎賓', 10), ('新郎新婦入場', 20), ('乾杯', 30), ('歓談', 40), ('ケーキ入刀', 50),
-  ('中座（お色直し）', 60), ('再入場', 70), ('花束贈呈・手紙', 80), ('退場', 90), ('送賓', 100);
+  ('迎賓', 10), ('オープニングムービー', 15), ('新郎新婦入場', 20), ('乾杯', 30), ('歓談', 40), ('ケーキ入刀', 50),
+  ('中座（お色直し）', 60), ('プロフィールムービー', 65), ('再入場', 70), ('花束贈呈・手紙', 80), ('退場', 90),
+  ('エンディングムービー', 95), ('送賓', 100);

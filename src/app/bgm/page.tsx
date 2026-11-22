@@ -3,7 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { DeleteButton } from "../guests/guest-form";
 import { decideSong, deleteScene, deleteSong, saveScene } from "./actions";
 import { Player } from "./player";
-import { ISUM, formatStart, mediaOf, type Scene, type Song } from "./schema";
+import { ISUM, mediaOf, type Scene, type Song } from "./schema";
 import { SongForm } from "./song-form";
 
 // ISUM の状態の色（デザインガイド: 完了は green、否定は red、未定は line）
@@ -27,8 +27,10 @@ export default async function BgmPage() {
       <div className="card flex flex-wrap items-baseline gap-x-6 gap-y-1">
         <span><b className="font-display text-3xl">{decided}</b> / {allScenes.length} シーン決定</span>
         {unclear > 0 && <span className="text-sm text-balloon-red">決定曲のうち ISUM 未確認・登録なし {unclear} 曲</span>}
-        <span className="text-xs text-muted">YouTube はページ内で試聴、Amazon Music はリンクで開きます（それぞれログインした状態で再生）</span>
+        <span className="text-xs text-muted">曲名で探して聴き、URL を貼って候補に登録します。YouTube はページ内で試聴、Amazon Music はリンクで開きます（それぞれログインした状態で再生）</span>
       </div>
+      <ListEditor id="scenes" noun="シーン" usageLabel="候補曲" items={allScenes} usage={usage}
+        hint="披露宴の流れに合わせて、シーンを追加・名前変更できます。" save={saveScene} remove={deleteScene} />
 
       {allScenes.map((scene) => {
         const list = byScene[scene.id] ?? [];
@@ -50,14 +52,12 @@ export default async function BgmPage() {
         );
       })}
 
-      <ListEditor id="scenes" noun="シーン" usageLabel="候補曲" items={allScenes} usage={usage}
-        hint="披露宴の流れに合わせて、シーンを追加・名前変更できます。" save={saveScene} remove={deleteScene} />
     </main>
   );
 }
 
 function SongRow({ song, scenes }: { song: Song; scenes: Scene[] }) {
-  const media = song.url ? mediaOf(song.url) : null;
+  const youtube = song.youtube_url ? mediaOf(song.youtube_url) : null;
   return (
     <div className={`flex flex-col gap-2 rounded-xl border-2 p-2 ${song.is_decided ? "border-balloon-yellow bg-balloon-yellow/10" : "border-line"}`}>
       <div className="flex flex-wrap items-center gap-2">
@@ -72,11 +72,8 @@ function SongRow({ song, scenes }: { song: Song; scenes: Scene[] }) {
         </form>
       </div>
       {song.notes && <p className="whitespace-pre-line text-sm">{song.notes}</p>}
-      {media ? (
-        <Player songId={song.id} media={media} url={song.url!} start={song.start_seconds} />
-      ) : (
-        <span className="text-xs text-muted">URL 未登録{song.start_seconds > 0 && `（開始位置 ${formatStart(song.start_seconds)}）`}</span>
-      )}
+      <Player songId={song.id} youtubeId={youtube?.kind === "youtube" ? youtube.id : null} amazonUrl={song.amazon_url}
+        start={song.start_seconds} query={`${song.title} ${song.artist ?? ""}`} />
       <details>
         <summary className="cursor-pointer text-sm text-muted">編集</summary>
         <SongForm sceneId={song.scene_id} song={song} scenes={scenes} />

@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import type { FormState } from "../guests/actions";
-import { parseSceneForm, parseSongForm } from "./schema";
+import { mediaOf, oembedSchema, parseSceneForm, parseSongForm, songInfoOf } from "./schema";
 
 const uuid = z.uuid();
 
@@ -56,4 +56,20 @@ export async function decideSong(id: string, decided: boolean) {
   const { error } = await supabase.rpc("decide_bgm_song", { song_id: uuid.parse(id), decided: z.boolean().parse(decided) });
   if (error) throw error;
   revalidatePath("/", "layout");
+}
+
+// YouTube の URL から曲名・アーティストを取得する（API キー不要の oEmbed）。
+// 取得先は検証済みの動画 ID で組み立てた www.youtube.com の URL だけなので、任意の URL へのアクセスには使えない
+export async function lookupYoutube(url: string) {
+  const media = mediaOf(String(url));
+  if (media?.kind !== "youtube") return null;
+  const target = encodeURIComponent(`https://www.youtube.com/watch?v=${media.id}`);
+  try {
+    const res = await fetch(`https://www.youtube.com/oembed?format=json&url=${target}`, { signal: AbortSignal.timeout(5000) });
+    if (!res.ok) return null;
+    const parsed = oembedSchema.safeParse(await res.json());
+    return parsed.success ? songInfoOf(parsed.data) : null;
+  } catch {
+    return null;
+  }
 }
