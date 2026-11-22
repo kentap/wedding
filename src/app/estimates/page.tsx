@@ -1,8 +1,8 @@
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { DeleteButton } from "../guests/guest-form";
-import { deleteEstimate, duplicateEstimate, saveEstimate } from "./actions";
-import { CategoriesEditor } from "./categories-editor";
+import { deleteCategory, deleteEstimate, duplicateEstimate, saveCategory, saveEstimate } from "./actions";
+import { ListEditor } from "@/components/list-editor";
 import { CATEGORY_COLUMNS, ITEM_TOTAL_COLUMNS, type Category, type Estimate, type EstimateItem } from "./schema";
 import { signedYen, trend, yen } from "./stats";
 
@@ -132,7 +132,9 @@ export default async function EstimatesPage() {
           <div className="mt-3">{newForm}</div>
         </details>
       )}
-      <CategoriesEditor categories={(categories.data ?? []) as Category[]} usage={usage} />
+      <ListEditor id="categories" noun="アイテム" usageLabel="明細" items={(categories.data ?? []) as Category[]} usage={usage}
+        hint="名前を変えると過去の版の集計にも反映されます。「割引」にしたアイテムの明細は、金額をプラスで入力すると合計から引きます。"
+        flag={{ key: "is_discount", label: "割引（合計から引く）", short: "割引" }} save={saveCategory} remove={deleteCategory} />
     </main>
   );
 }
