@@ -24,6 +24,7 @@ const NAV = [
   { href: "/guests", label: "招待者" },
   { href: "/households", label: "世帯" },
   { href: "/estimates", label: "見積" },
+  { href: "/bgm", label: "BGM" },
 ];
 
 async function signOut() {

@@ -5,7 +5,7 @@ import { afterAll, beforeAll, expect, test } from "vitest";
 
 const { API_URL, ANON_KEY, SERVICE_ROLE_KEY, JWT_SECRET } = process.env;
 const admin = createClient(API_URL!, SERVICE_ROLE_KEY!);
-const TABLES = ["members", "households", "guests", "estimates", "estimate_items", "estimate_categories"];
+const TABLES = ["members", "households", "guests", "estimates", "estimate_items", "estimate_categories", "bgm_scenes", "bgm_songs"];
 
 // Google ログイン後と同等のアクセストークンをローカルの JWT_SECRET で発行
 async function signedIn(email: string) {
@@ -20,10 +20,20 @@ async function signedIn(email: string) {
   });
 }
 
+// テスト用のシーンと候補曲を消す（候補曲があるとシーンは削除できない）
+async function cleanBgm() {
+  const { data } = await admin.from("bgm_scenes").select("id").like("name", "rls-test%");
+  const ids = (data ?? []).map((s) => s.id);
+  await admin.from("bgm_songs").delete().in("scene_id", ids);
+  await admin.from("bgm_scenes").delete().in("id", ids);
+}
+
 let member: Awaited<ReturnType<typeof signedIn>>;
 let outsider: typeof member;
 let estimateId: string;
 let categoryId: string;
+let sceneId: string;
+let existingSongId: string;
 
 beforeAll(async () => {
   await admin.from("guests").delete().like("notes", "rls-test%");
@@ -35,6 +45,11 @@ beforeAll(async () => {
   await admin.from("estimate_categories").delete().like("name", "rls-test%");
   const { data: cat } = await admin.from("estimate_categories").insert({ name: "rls-test" }).select().single();
   categoryId = cat!.id;
+  await cleanBgm();
+  const { data: scene } = await admin.from("bgm_scenes").insert({ name: "rls-test" }).select().single();
+  sceneId = scene!.id;
+  const { data: song } = await admin.from("bgm_songs").insert({ scene_id: sceneId, title: "既存の候補" }).select().single();
+  existingSongId = song!.id;
   await admin.from("estimate_items").insert({ estimate_id: estimateId, category_id: categoryId, name: "料理", unit_price: 15000, quantity: 60 });
   member = await signedIn("member@example.com");
   outsider = await signedIn("outsider@example.com");
@@ -44,6 +59,7 @@ beforeAll(async () => {
 afterAll(async () => {
   await admin.from("estimates").delete().like("notes", "rls-test%");
   await admin.from("estimate_categories").delete().like("name", "rls-test%");
+  await cleanBgm();
 });
 
 test("member can read and write guests, updated_by is set", async () => {
@@ -76,6 +92,26 @@ test("categories used by items cannot be deleted, unused ones can", async () => 
   expect((await member.from("estimate_categories").delete().eq("id", unused.id)).error).toBeNull();
 });
 
+test("bgm: one decided song per scene, scenes with songs cannot be deleted", async () => {
+  const insert = (title: string, is_decided: boolean) => member.from("bgm_songs").insert({ scene_id: sceneId, title, is_decided });
+  expect((await insert("決定1", true)).error).toBeNull();
+  expect((await insert("決定2", true)).error?.code).toBe("23505");
+  expect((await member.from("bgm_scenes").delete().eq("id", sceneId)).error?.code).toBe("23503");
+  expect((await member.from("bgm_songs").insert({ scene_id: sceneId, title: "x", url: "http://example.com" })).error?.code).toBe("23514");
+});
+
+test("bgm: decide_bgm_song switches the decision in one step", async () => {
+  const { data: s2 } = await member.from("bgm_songs").insert({ scene_id: sceneId, title: "切替先" }).select().single();
+  const decidedTitles = async () =>
+    ((await admin.from("bgm_songs").select("title").eq("scene_id", sceneId).eq("is_decided", true)).data ?? []).map((r) => r.title);
+  expect((await member.rpc("decide_bgm_song", { song_id: existingSongId, decided: true })).error).toBeNull();
+  expect(await decidedTitles()).toEqual(["既存の候補"]);
+  expect((await member.rpc("decide_bgm_song", { song_id: s2!.id, decided: true })).error).toBeNull();
+  expect(await decidedTitles()).toEqual(["切替先"]);
+  expect((await member.rpc("decide_bgm_song", { song_id: s2!.id, decided: false })).error).toBeNull();
+  expect(await decidedTitles()).toEqual([]);
+});
+
 test("member cannot modify members", async () => {
   const { error } = await member.from("members").insert({ email: "evil@example.com" });
   expect(error).not.toBeNull();
@@ -99,6 +135,15 @@ for (const [who, client] of [["anon", () => createClient(API_URL!, ANON_KEY!)], 
     expect(estError).not.toBeNull();
     const { error: itemError } = await c.from("estimate_items").insert({ estimate_id: estimateId, category_id: categoryId, name: "侵入", unit_price: 1 });
     expect((await c.from("estimate_categories").insert({ name: "rls-test-x" })).error).not.toBeNull();
+    expect((await c.from("bgm_scenes").insert({ name: "rls-test-x" })).error).not.toBeNull();
+    expect((await c.from("bgm_songs").insert({ scene_id: sceneId, title: "侵入" })).error).not.toBeNull();
+    expect((await c.from("bgm_songs").update({ title: "侵入" }).eq("scene_id", sceneId).select()).data ?? []).toEqual([]);
+    expect((await c.from("bgm_songs").delete().eq("scene_id", sceneId).select()).data ?? []).toEqual([]);
+    expect((await c.from("bgm_scenes").update({ name: "侵入" }).eq("id", sceneId).select()).data ?? []).toEqual([]);
+    expect((await c.from("bgm_scenes").delete().eq("id", sceneId).select()).data ?? []).toEqual([]);
+    await c.rpc("decide_bgm_song", { song_id: existingSongId, decided: true });
+    const { data: untouched } = await admin.from("bgm_songs").select("title, is_decided").eq("id", existingSongId).single();
+    expect(untouched).toEqual({ title: "既存の候補", is_decided: false });
     expect(itemError).not.toBeNull();
     const { data: hacked } = await c.from("estimate_items").update({ unit_price: 0 }).eq("estimate_id", estimateId).select();
     expect(hacked ?? []).toEqual([]);

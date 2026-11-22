@@ -38,6 +38,7 @@ npm run test:rls  # RLS テスト（ローカル Supabase 起動中に実行）
 src/app/guests/      招待者（一覧・フォーム・集計・CSV）
 src/app/households/  世帯
 src/app/estimates/   見積（版ごとの推移・人数連動試算）
+src/app/bgm/         BGM（シーンごとの候補曲・試聴・決定）
 src/app/layout.tsx   ナビ（モジュールを追加したら NAV に1行足す）
 supabase/migrations/ スキーマと RLS
 ```
