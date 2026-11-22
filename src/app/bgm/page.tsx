@@ -29,6 +29,7 @@ export default async function BgmPage() {
         {unclear > 0 && <span className="text-sm text-balloon-red">決定曲のうち ISUM 未確認・登録なし {unclear} 曲</span>}
         <span className="text-xs text-muted">曲名で探して聴き、URL を貼って候補に登録します。YouTube はページ内で試聴、Amazon Music はリンクで開きます（それぞれログインした状態で再生）</span>
       </div>
+      <DecidedList scenes={allScenes} byScene={byScene} />
       <ListEditor id="scenes" noun="シーン" usageLabel="候補曲" items={allScenes} usage={usage}
         hint="披露宴の流れに合わせて、シーンを追加・名前変更できます。" save={saveScene} remove={deleteScene} />
 
@@ -36,7 +37,7 @@ export default async function BgmPage() {
         const list = byScene[scene.id] ?? [];
         const pick = list.find((s) => s.is_decided);
         return (
-          <section key={scene.id} className="card flex flex-col gap-2">
+          <section key={scene.id} id={`scene-${scene.id}`} className="card flex scroll-mt-4 flex-col gap-2">
             <h2 className="flex flex-wrap items-baseline gap-x-3 font-bold">
               {scene.name}
               <span className="text-sm font-normal text-muted">
@@ -53,6 +54,33 @@ export default async function BgmPage() {
       })}
 
     </main>
+  );
+}
+
+// 決定曲だけをシーン順に一覧する（式場に伝えるときの確認用）。シーン名から各シーンの候補へ移動できる
+function DecidedList({ scenes, byScene }: { scenes: Scene[]; byScene: Partial<Record<string, Song[]>> }) {
+  const rows = scenes.map((scene) => ({ scene, song: byScene[scene.id]?.find((s) => s.is_decided) }));
+  return (
+    <details open className="card">
+      <summary className="cursor-pointer font-bold">
+        決定曲リスト（{rows.filter((r) => r.song).length} / {rows.length}）
+      </summary>
+      <ol className="mt-2 flex flex-col text-sm">
+        {rows.map(({ scene, song }) => (
+          <li key={scene.id} className="grid grid-cols-[8rem_1fr] items-baseline gap-2 border-b border-line py-1.5 last:border-b-0 sm:grid-cols-[10rem_1fr_auto]">
+            <a href={`#scene-${scene.id}`} className="text-muted underline decoration-line hover:decoration-current">{scene.name}</a>
+            {song ? (
+              <>
+                <span><b>{song.title}</b>{song.artist && <span className="text-muted"> / {song.artist}</span>}</span>
+                <span className={`col-start-2 justify-self-start rounded-full px-2 text-xs sm:col-start-auto sm:justify-self-end ${ISUM_COLOR[song.isum]}`}>{ISUM[song.isum]}</span>
+              </>
+            ) : (
+              <span className="text-muted sm:col-span-2">未定</span>
+            )}
+          </li>
+        ))}
+      </ol>
+    </details>
   );
 }
 
